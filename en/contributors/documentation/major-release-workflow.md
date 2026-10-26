@@ -35,13 +35,8 @@ Rebuilding `4.1` later (a fix committed on `master-4.1`, or a new template on `m
 
 ## Other locations to update
 
-1. Modify `contributors\engine\building-source-windows.md`
-   - Update SDK version references
-   - Update Visual Studio version
-1. Modify `contributors\engine\building-source-windows-other-ide.md`
-   - Update Build Tools path
-1. Modify `contributors\engine\building-source-windows-visual-studio.md`
-   - Update Visual Studio version
+1. Modify `contributors\engine\build-guide.md`
+   - Update page based on the detailed guide (linked at the bottom of the page)
 1. Modify `manual\troubleshooting\stride-doesnt-run.md`
    - Update SDK and .NET version references
    - Update Visual Studio version 
