@@ -37,6 +37,8 @@ Rebuilding `4.1` later (a fix committed on `master-4.1`, or a new template on `m
 
 1. Modify `contributors\engine\build-guide.md`
    - Update page based on the detailed guide (linked at the bottom of the page)
+   - Copy prerequsities from the main repo's README.md
+   - Update minimum samples folder weight in download step 3 note
 1. Modify `manual\troubleshooting\stride-doesnt-run.md`
    - Update SDK and .NET version references
    - Update Visual Studio version 
