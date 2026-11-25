@@ -1,4 +1,4 @@
-# Diagnostics Warning STRDIAG012
+# Diagnostics warning STRDIAG012
 
 > The asset ___ maps to identifier ___ which is already taken; it was emitted as ___
 

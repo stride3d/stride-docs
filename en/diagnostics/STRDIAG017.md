@@ -1,4 +1,4 @@
-# Diagnostics Warning STRDIAG017
+# Diagnostics warning STRDIAG017
 
 > The [EffectKeysAttribute] cannot be applied to generic type ___
 

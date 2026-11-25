@@ -1,4 +1,4 @@
-# Diagnostics Warning STRDIAG014
+# Diagnostics warning STRDIAG014
 
 > Asset type ___ compiles files to ___, which no referenced assembly declares. Add `[assembly: Stride.Core.Serialization.AssetFileExtension(...)]` to a runtime assembly that games reference and this assembly references: your own runtime project, or ___ if you can change it, so the asset URL constants of games are typed.
 

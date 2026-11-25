@@ -1,6 +1,6 @@
-# Diagnostics Warning STRDIAG005
+# Diagnostics warning STRDIAG005
 
-> The `[DataMember]` Attribute is applied to a read-only member '{0}' with a non supported type. Only mutable reference types are supported for read-only members.
+> The [`[DataMember]`](xref:Stride.Core.DataMemberAttribute) Attribute is applied to a read-only member ___ with a non supported type. Only mutable reference types are supported for read-only members.
 
 ## Explanation
 

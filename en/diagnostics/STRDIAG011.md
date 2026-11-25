@@ -1,4 +1,4 @@
-# Diagnostics Warning STRDIAG011
+# Diagnostics warning STRDIAG011
 
 > Asset type ___ declares file extension ___, which is missing from StrideProjectAssetExtensions. Append it in the project's build .targets so the asset compiler captures it into the .sdbuild manifest.
 

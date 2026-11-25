@@ -1,7 +1,6 @@
-# Diagnostics Warning STRDIAG002
+# Diagnostics warning STRDIAG002
 
-> The 'DataMemberMode.Content' is not valid for the member '{0}'.
-> Only mutable reference types are supported for 'DataMemberMode.Content' Mode members.
+> The [DataMemberMode.Content](xref:Stride.Core.DataMemberMode) is not valid for the member ___. Only mutable reference types are supported for [DataMemberMode.Content](xref:Stride.Core.DataMemberMode) Mode members.
 
 ## Explanation
 

@@ -1,10 +1,10 @@
-# Diagnostics Warning STRDIAG010
+# Diagnostics warning STRDIAG010
 
-> The Type '{0}' doesn't have a public parameterless constructor, which is needed for Serialization.
+> The Type ___ doesn't have a public parameterless constructor, which is needed for serialization.
 
 ## Explanation
 
-By default, Stride serializers only support types that have a parameterless constructor. If no constructor is defined then the default constructor counts as parameterless constructor. Primary Constructors with parameters count as non parameterless constructor. Structs have per default a parameterless constructor so this warning will never appear on a struct.
+By default, Stride serializers only support types that have a parameterless constructor. If no constructor is defined then the default constructor counts as parameterless constructor. Primary constructors with parameters count as non parameterless constructor. Structs have per default a parameterless constructor so this warning will never appear on a struct.
 
 ## Example
 
@@ -43,7 +43,7 @@ public class ValidSTRDIAG010
 
 ## Solution
 
-To resolve the warning, add a parameterless constructor that can be used by the serializers. Or remove the @Stride.Core.DataContractAttribute so the class gets entirely ignored by the serialization system.
+To resolve the warning, add a parameterless constructor that can be used by the serializers. Or remove the [`[DataContract]`](xref:Stride.Core.DataContractAttribute) so the class gets entirely ignored by the serialization system.
 
 ## References
 

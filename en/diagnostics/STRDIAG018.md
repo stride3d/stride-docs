@@ -1,4 +1,4 @@
-# Diagnostics Warning STRDIAG018
+# Diagnostics warning STRDIAG018
 
 > The callback passed to ___ allocates on each call. Use a static lambda or a static method, and pass what it needs through the state parameter.
 

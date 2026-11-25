@@ -1,4 +1,4 @@
-# Diagnostics Warning STRDIAG013
+# Diagnostics warning STRDIAG013
 
 > The asset constants class ___ conflicts with an existing namespace; set \<StrideAssetConstantsClassName\> (e.g. ___) to generate under a different name
 
