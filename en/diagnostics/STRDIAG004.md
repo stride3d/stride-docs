@@ -1,7 +1,7 @@
-# Diagnostics Warning STRDIAG004
+# Diagnostics warning STRDIAG004
 
-> 1. The property '{0}' with `[DataMember]` does not have a getter which is required for serialization.
-> 2. The property '{0}' with `[DataMember]` does not have an accessible getter which is required for serialization. A public/internal/internal protected getter is expected.
+> 1. The property ___ with [`[DataMember]`](xref:Stride.Core.DataMemberAttribute) does not have a getter which is required for serialization.
+> 2. The property ___ with [`[DataMember]`](xref:Stride.Core.DataMemberAttribute) does not have an accessible getter which is required for serialization. A `public`/`internal`/`internal protected` getter is expected.
 
 ## Explanation
 

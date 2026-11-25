@@ -1,4 +1,4 @@
-# Diagnostics Warning STRDIAG016
+# Diagnostics warning STRDIAG016
 
 > Type ___ declares a static field whose type derives from ParameterKey, but is not marked with [EffectKeysAttribute]
 

@@ -1,10 +1,10 @@
-# Diagnostics Warning STRDIAG006
+# Diagnostics warning STRDIAG006
 
-> Invalid DataMemberMode for the specified `[DataMember]` member '{0}'. A public/internal/internal protected setter is required for 'DataMemberMode.Assign'.
+> Invalid [`DataMemberMode`](xref:Stride.Core.DataMemberMode) for the specified [`[DataMember]`](xref:Stride.Core.DataMemberAttribute) member ___. A `public`/`internal`/`internal protected` setter is required for [`DataMemberMode.Assign`](xref:Stride.Core.DataMemberMode.Assign).
 
 ## Explanation
 
-The @Stride.Core.DataMemberMode.Assign let's the serializers create new objects and sets them into the target property. The Property needs an accessible/visible setter.
+The [`DataMemberMode.Assign`](xref:Stride.Core.DataMemberMode.Assign) let's the serializers create new objects and sets them into the target property. The Property needs an accessible/visible setter.
 
 ## Example: Invalid Cases
 

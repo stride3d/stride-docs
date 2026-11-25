@@ -1,12 +1,14 @@
-# Diagnostics Warning STRDIAG001
+# Diagnostics warning STRDIAG001
 
-> The `[DataContract]` is not valid for the type '{0}'. Expected is a public/internal Accessor.
+> The [`[DataContract]`](xref:Stride.Core.DataContract) is not valid for the type ___. Expected is a `public`/`internal` Accessor.
 
 ## Explanation
 
-The @Stride.Core.DataContractAttribute can only be applied to `public`/`internal` type. Any lower access will cause STRDIAG001 on the target type.
+The [`[DataContract]`](xref:Stride.Core.DataContractAttribute) can only be applied to `public`/`internal` type properties and fields. Lower access modifiers (such as `private`) will cause 
 
-## Example: private inner class
+## Example
+
+### Private inner class
 
 The following example generates STRDIAG001:
 
@@ -20,7 +22,7 @@ public class STRDIAG001
 }
 ```
 
-## Example: file scoped class
+### File-scoped class
 
 ```csharp
 using Stride.Core;
@@ -33,7 +35,7 @@ file class STRDIAG001
 
 ## Solution
 
-To resolve the warning, increase the accessibility of the type to `public`/`internal` or remove the @Stride.Core.DataContractAttribute.
+To resolve the warning, increase the accessibility of the type to `public`/`internal` or remove the [`[DataContract]`](xref:Stride.Core.DataContractAttribute).
 
 ## References
 

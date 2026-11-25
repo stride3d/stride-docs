@@ -1,4 +1,4 @@
-# Diagnostics Warning STRDIAG015
+# Diagnostics warning STRDIAG015
 
 > The ___ asset constants are untyped: this asset type moved out of the engine; reference the ___ package to get typed constants
 
