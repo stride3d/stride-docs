@@ -1,22 +1,22 @@
 # Diagnostics warning STRDIAG017
 
-> The [EffectKeysAttribute] cannot be applied to generic type ___
+> The [`[EffectKeys]`](xref:Stride.Rendering.EffectKeysAttribute) attribute cannot be applied to generic type ___.
 
 ## Explanation
 
-The STRDIAG016 warning occurs when the [`[EffectKeys]`](xref:Stride.Rendering.EffectKeysAttribute) attribute is used on a generic class (e.g. `[EffectKeys] public class Example<T>`) or an inner class that belongs to a generic class (e.g. `public class Outer<T> { [EffectKeys] public class Inner { } }`). Doing this isn't allowed.
+This warning occurs when the [`[EffectKeys]`](xref:Stride.Rendering.EffectKeysAttribute) attribute is used on a generic class (e.g. `[EffectKeys] public class Example<T>`) or an inner class that belongs to a generic class (e.g. `public class Outer<T> { [EffectKeys] public class Inner { } }`). Doing this isn't allowed.
 
 ## Example
 
-Here are some examples of illegal `[EffectKeys]` classes.
-
 ```csharp
+// Not allowed
 [EffectKeys]
 public class GenericClass<T>
 {
     public static readonly ValueParameterKey<T> Intensity = ParameterKey.NewValue(default);
 }
 
+// Not allowed
 [EffectKeys]
 public class GenericClassWithNonGenericParameters<T>
 {
@@ -25,6 +25,7 @@ public class GenericClassWithNonGenericParameters<T>
 
 public class OuterGenericClass<T>
 {
+    // Using [EffectKeys] on a class that's inside a generic class isn't allowed either
     [EffectKeys]
     public class InnerEffectKeysClass
     {

@@ -1,10 +1,10 @@
 # Diagnostics warning STRDIAG015
 
-> The ___ asset constants are untyped: this asset type moved out of the engine; reference the ___ package to get typed constants
+> Asset constants for ___ files won't be generated. This asset type was moved out of the engine into an optional plugin ___, so you'll have to add it as a dependency in order to use it in code.
 
 ## Explanation
 
-The **STRDIAG015** warning is related to the [automatically generated `Assets` class](../manual/assets/use-an-asset-in-code.md) that contains references to all assets available in your project. It occurs whenever Stride detects assets with an **extension that was previously a part of the engine, but has been moved to a seaprate plugin**, which hasn't been added to your project.
+This warning occurs whenever one of your project packages contains **assets that were originally included with the engine, but has since been moved to an optional plugin.** This makes it impossible for Stride to include those assets in the [automatically generated `Assets` class](../manual/assets/use-an-asset-in-code.md), as it can't reference the type of the asset.
 
 ## Example
 

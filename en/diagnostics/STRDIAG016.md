@@ -1,10 +1,10 @@
 # Diagnostics warning STRDIAG016
 
-> Type ___ declares a static field whose type derives from ParameterKey, but is not marked with [EffectKeysAttribute]
+> Type ___ declares a static field whose type derives from ParameterKey, but is not marked with [`[EffectKeys]`](xref:Stride.Rendering.EffectKeysAttribute).
 
 ## Explanation
 
-The STRDIAG016 warning occurs when the [`[EffectKeys]`](xref:Stride.Rendering.EffectKeysAttribute) attribute is missing from a class that has a static [`ParameterKey`](xref:Stride.Rendering.ParameterKey) field, or one that derives from [`ParameterKey`](xref:Stride.Rendering.ParameterKey).
+This warning occurs when the [`[EffectKeys]`](xref:Stride.Rendering.EffectKeysAttribute) attribute is missing from a class that has a static [`ParameterKey`](xref:Stride.Rendering.ParameterKey) field, or one that derives from [`ParameterKey`](xref:Stride.Rendering.ParameterKey).
 
 ## Example
 

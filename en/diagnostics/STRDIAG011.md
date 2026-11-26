@@ -1,10 +1,10 @@
 # Diagnostics warning STRDIAG011
 
-> Asset type ___ declares file extension ___, which is missing from StrideProjectAssetExtensions. Append it in the project's build .targets so the asset compiler captures it into the .sdbuild manifest.
+> Asset type ___ declares file extension ___, which is missing from `<StrideProjectAssetExtensions>`. Add the `<StrideProjectAssetExtensions>___</StrideProjectAssetExtensions>` property to the `.csproj` or `.targets` file, so the asset compiler captures it into the `.sdbuild` manifest.
 
 ## Explanation
 
-Custom assets define their own file extension with the [`[AssetDescription]`](xref:Stride.Core.Assets.AssetDescriptionAttribute) attribute which also has to be added in the `.csproj` file that they belong to. This warning shows up whenever the second step was missed.
+Custom assets define their own file extension with the [`[AssetDescription]`](xref:Stride.Core.Assets.AssetDescriptionAttribute) attribute which also has to be added in the `.csproj` file that they belong to. This warning occurs when that second step was missed.
 
 ## Example
 
@@ -34,7 +34,7 @@ And here's the `.csproj` file located in `MyGame.CustomAssets/MyGame.CustomAsset
 </Project>
 ```
 
-The above project is missing a `<StrideProjectAssetExtensions>` property, which should contain the custom extension used by `Example.cs`. Adding it will fix the problem.
+The above project is missing the `<StrideProjectAssetExtensions>` property, which should contain the custom extension used by `Example.cs`. Adding it will fix the problem.
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">

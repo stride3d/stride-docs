@@ -1,36 +1,29 @@
 # Diagnostics warning STRDIAG001
 
-> The [`[DataContract]`](xref:Stride.Core.DataContract) is not valid for the type ___. Expected is a `public`/`internal` Accessor.
+> The [`[DataContract]`](xref:Stride.Core.DataContract) is not valid for the type ___. You have to change its accessor to public or internal.
 
 ## Explanation
 
-The [`[DataContract]`](xref:Stride.Core.DataContractAttribute) can only be applied to `public`/`internal` type properties and fields. Lower access modifiers (such as `private`) will cause 
+The [`[DataContract]`](xref:Stride.Core.DataContractAttribute) can only be applied to `public`/`internal` types. Lower access modifiers (such as `private`) will cause 
 
 ## Example
 
-### Private inner class
-
-The following example generates STRDIAG001:
-
-```csharp
-using Stride.Core;
-
-public class STRDIAG001
-{
-    [DataContract]
-    private class InnerClass { }
-}
-```
-
-### File-scoped class
+Here are examples of classes where using [`[DataContract]`](xref:Stride.Core.DataContractAttribute) would trigger the warning.
 
 ```csharp
 using Stride.Core;
 
 [DataContract]
-file class STRDIAG001
+private class PrivateClass { }
+
+public class OuterClass
 {
+    [DataContract]
+    private class InnerClass { }
 }
+
+[DataContract]
+file class FileScopedClass { }
 ```
 
 ## Solution
@@ -39,4 +32,4 @@ To resolve the warning, increase the accessibility of the type to `public`/`inte
 
 ## References
 
-- [Serialisation](../manual/scripts/serialization.md)
+* [Serialisation](../manual/scripts/serialization.md)
