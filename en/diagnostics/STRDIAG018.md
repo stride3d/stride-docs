@@ -4,7 +4,7 @@
 
 ## Explanation
 
-The STRDIAG018 warning occurs when trying to use a **non-static lambda function** in one of the [`Dispatcher`](xref:Stride.Core.Threading.Dispatcher) methods. Doing this can result in **unintended behaviour** as the dispatcher runs the function on **multiple threads**.
+This warning occurs when trying to use a **non-static lambda function** in one of the [`Dispatcher`](xref:Stride.Core.Threading.Dispatcher) methods. Doing this can result in **unintended behaviour**, as the dispatcher runs the function on **multiple threads**.
 
 ## Example
 
@@ -18,14 +18,17 @@ public void RunDispatcher(Transform parent)
 {
     // You shouldn't use a non-static method
     Dispatcher.For(0, parent.Transform.Children.Count, parent.Transform.Children, HandleElement);
-    // Non-static lambda functions also don't work
-    Dispatcher.For(0, parent.Transform.Children.Count, parent.Transform.Children, (children, index) => children[index].Entity.Name = $"Child {index}");
+    // Non-static lambda functions also shouldn't be used
+    Dispatcher.For(0, parent.Transform.Children.Count, parent.Transform.Children, (children, index) =>
+    {
+        children[index].Entity.Name = $"Child {index}";
+    });
 }
 ```
 
 ## Solution
 
-Use a static lambda definition or a static method.
+Use a static lambda definition or a static method in your [`Dispatcher`](xref:Stride.Core.Threading.Dispatcher) calls.
 
 ```csharp
 Dispatcher.For(0, myCollection.Count(), myCollection, StaticProcessElementMethod);

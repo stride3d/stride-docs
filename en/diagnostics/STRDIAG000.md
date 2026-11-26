@@ -1,6 +1,6 @@
 # Diagnostics warning STRDIAG000
 
-> There is an Attribute Contradiction on ___ Member. [`[DataMemberIgnore]`](xref:Stride.Core.DataMemberIgnore) Attribute on a [`[DataMember]`](xref:Stride.Core.DataMember) is not supported. Except if it has also [`[DataMemberUpdatable]`](xref:Stride.Updater.DataMemberUpdatable) Attribute.
+> Member ___ uses both [`[DataMember]`](xref:Stride.Core.DataMemberAttribute) and [`[DataMemberIgnore`](xref:Stride.Core.DataMemberIgnoreAttribute) attributes, which specify contradictory behaviours. Doing this isn't supported, unless the member also has the [`[DataMemberUpdatable]`](xref:Stride.Updater.DataMemberUpdatableAttribute) attribute.
 
 ## Explanation
 
@@ -36,7 +36,7 @@ There is a special case if the [`[DataMemberUpdatable]`](xref:Stride.Updater.Dat
 ```csharp
 using Stride.Core;
 
-public class STRDIAG000
+public class Example
 {
     [DataMember]
     [DataMemberIgnore]
@@ -47,7 +47,7 @@ public class STRDIAG000
 
 ## Solution
 
-To resolve the warning, **pick either the [`[DataMember]`](xref:Stride.Core.DataMemberAttribute) or the [`[DataMemberIgnore]`](xref:Stride.Core.DataMemberIgnoreAttribute) attribute.** If the serializer and Game Studio should ignore the member, but the binary serializer not, then add the [`[DataMemberIgnore]`](xref:Stride.Core.DataMemberIgnoreAttribute).
+To resolve the warning, **pick either the [`[DataMember]`](xref:Stride.Core.DataMemberAttribute) or the [`[DataMemberIgnore]`](xref:Stride.Core.DataMemberIgnoreAttribute) attribute** depending on if you want your member to be serialized (which would expose it in the Property grid) or not.
 
 ## References
 

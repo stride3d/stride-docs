@@ -1,11 +1,10 @@
 # Diagnostics warning STRDIAG002
 
-> The [DataMemberMode.Content](xref:Stride.Core.DataMemberMode) is not valid for the member ___. Only mutable reference types are supported for [DataMemberMode.Content](xref:Stride.Core.DataMemberMode) Mode members.
+> The '[DataMemberMode.Content](xref:Stride.Core.DataMemberMode)' is not valid for member ___. This mode only supports members that use a mutable value type.
 
 ## Explanation
 
-The [DataMemberMode.Content](xref:Stride.Core.DataMemberMode) mutates the object which is currently in the member.
-As this is not possible with the current serializers, only mutable types are supported for `DataMemberMode.Content`. Immutable types in this context are not reference types and strings.
+Member that use [DataMemberMode.Content](xref:Stride.Core.DataMemberMode) need to use a mutable value type (e.g. a class). Immutable types in this context are not reference types (e.g. `int`, `struct`) and strings.
 
 ## Example
 
@@ -14,7 +13,7 @@ The following example generates STRDIAG002 on each property:
 ```csharp
 using Stride.Core;
 
-public class STRDIAG002
+public class Example
 {
     [DataMember(DataMemberMode.Content)]
     public int Value { get; set; }
@@ -26,4 +25,8 @@ public class STRDIAG002
 
 ## Solution
 
-To resolve the warning, pick either a reference type for the member or use `DataMemberMode.Assign` for Immutable types.
+To resolve the warning, pick either a reference type for the member (e.g. a class) or use [`DataMemberMode.Assign`](xref:Stride.Core.DataMemberMode) if you want to use immutable types.
+
+## References
+
+* [DataMemberMode](xref:Stride.Core.DataMemberMode)
