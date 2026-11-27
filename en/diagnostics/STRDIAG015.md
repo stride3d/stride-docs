@@ -1,6 +1,6 @@
 # Diagnostics warning STRDIAG015
 
-> Asset constants for ___ files won't be generated. This asset type was moved out of the engine into an optional plugin ___, so you'll have to add it as a dependency in order to use it in code.
+> Asset constants for ___ files won't have a type. This asset type was moved out of the engine into an optional plugin ___, so you'll have to add it as a dependency to get typed constants.
 
 ## Explanation
 

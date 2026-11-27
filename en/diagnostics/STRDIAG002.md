@@ -1,6 +1,6 @@
 # Diagnostics warning STRDIAG002
 
-> The '[DataMemberMode.Content](xref:Stride.Core.DataMemberMode)' is not valid for member ___. This mode only supports members that use a mutable value type.
+> The '[DataMemberMode.Content](xref:Stride.Core.DataMemberMode)' is not valid for member ___. This mode only supports members that use a mutable reference type.
 
 ## Explanation
 
