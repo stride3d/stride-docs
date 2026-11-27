@@ -1,6 +1,6 @@
 # Diagnostics warning STRDIAG013
 
-> The asset constants class '___' conflicts with an existing namespace. Try renaming your class or add `<StrideAssetConstantsClassName>` property to the `.csproj` file, in order to generate the `Assets` class under a different name (e.g. ___).
+> The asset constants class ___ conflicts with an existing namespace. Try renaming your ___ class or set the `<StrideAssetConstantsClassName>` property in the `.csproj` file, in order to generate the assets constants class under a different name (e.g. ___).
 
 ## Explanation
 

@@ -1,10 +1,10 @@
 # Diagnostics warning STRDIAG008
 
-> Using [`[DataMember]`](xref:Stride.Core.DataMemberAttribute) on a struct members with the `fixed` modifier is not allowed.
+> Serialization of struct member ___ with the `fixed` modifier isn't supported. Consider adding the [`[DataMemberIgnore]`](xref:Stride.Core.DataMemberIgnoreAttribute) attribute to it.
 
 ## Explanation
 
-**Stride doesn't support serializing members using the `fixed` modifier.** Adding the [`[DataMember]`](xref:Stride.Core.DataMemberAttribute) attribute to them resulsts in this warning.
+**Stride doesn't support serializing members using the `fixed` modifier.** This warning occurs when a member that would typically be serialized uses that modifier.
 
 ## Example
 
@@ -20,8 +20,8 @@ public unsafe struct Example
 
 ## Solution
 
-To resolve the warning, remove the [`[DataMember]`](xref:Stride.Core.DataMemberAttribute) attribute from the offending member.
+To resolve the warning, add the [`[DataMemberIgnore]`](xref:Stride.Core.DataMemberAttribute) attribute to the offending member.
 
 ## References
 
-- [Serialization](../manual/scripts/serialization.md)
+* [Serialization](../manual/scripts/serialization.md)
