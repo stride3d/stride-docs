@@ -1,4 +1,4 @@
-# Physics (Bullet)
+# Physics
 
 <span class="badge text-bg-secondary">Bullet</span>
 

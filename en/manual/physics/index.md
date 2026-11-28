@@ -1,4 +1,4 @@
-# Physics (Bepu)
+# Physics
 
 <span class="badge text-bg-secondary">Bepu</span>
 
