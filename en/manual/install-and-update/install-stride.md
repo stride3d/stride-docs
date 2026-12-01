@@ -6,21 +6,18 @@ If you want to **create games using Stride**, this guide provides the installati
 
 If you're interested in **building the Stride engine from source** or **contributing to its development**, please visit the [Stride GitHub repository](https://github.com/stride3d/stride) for instructions on how to build from source and contribute to the project.
 
-> [!NOTE]
-> This guide is for **Windows users only**. For Linux instructions, visit [Install the editor using Wine](../platforms/linux/install-the-editor-using-wine.md).
+The **Stride Launcher** installs and updates Stride versions and starts Game Studio. It runs on Windows, Linux and macOS. Game Studio, the editor, runs on Windows only for now: on Linux, see [Install the editor using Wine](../platforms/linux/install-the-editor-using-wine.md).
 
-## Installation steps
+## Install on Windows
 
-1. Download the Stride Installer from the [Stride website](http://stride3d.net/download/).
- 
-2. Run the installer by double-clicking the **StrideSetup.exe** file and follow the on screen instructions until the **Stride Launcher** is installed. Make sure to accept the privacy policy.
+1. Download the Stride installer, **StrideSetup-win-x64.msi**, from the [Stride website](https://stride3d.net/download/). On a Windows on Arm machine, take **StrideSetup-win-arm64.msi**.
 
-    > [!WARNING]
-    > If the .NET SDK has never been installed on your machine, the .NET SDK installation window **might appear behind** the Stride installation window.
-    > 
-    > ![Image of the .NET installation window](media/install-dotnet-SDK.webp)
+2. Run it and follow the on screen instructions. It installs the Stride Launcher for your account, without administrator rights, and adds it to the Start menu.
 
-3. Open the launcher.
+3. Open the Stride Launcher. On its first start, it installs what it needs, with a progress window:
+
+    * the .NET SDK, if your machine doesn't have it. Windows asks for administrator rights for it.
+    * the latest version of the launcher itself.
 
 4. The Stride Launcher prompts you to install the latest version of Stride.
 
@@ -37,6 +34,32 @@ If you're interested in **building the Stride engine from source** or **contribu
 6. Stride is now installed and ready to use.
 
     ![Stride ready to use](media/stride-launcher.webp)
+
+The launcher updates itself when it starts: you don't need to download the installer again.
+
+## Install on Linux and macOS
+
+The Stride Launcher is a [.NET tool](https://learn.microsoft.com/en-us/dotnet/core/tools/global-tools).
+
+1. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) or a newer one.
+
+2. Install the launcher from a terminal:
+
+    ```bash
+    dotnet tool install -g Stride.Launcher
+    ```
+
+3. Start it:
+
+    ```bash
+    stride-launcher
+    ```
+
+    If the command isn't found, open a new terminal, or add the folder of .NET tools (`~/.dotnet/tools`) to your `PATH`.
+
+On its first start, the launcher adds itself to your applications: to the applications menu on Linux, and to the `Applications` folder of your home folder on macOS. From then on, you can start it from there. It updates itself when it starts.
+
+If you use the [Stride CLI](../get-started/stride-cli.md), `stride launcher` does steps 2 and 3 for you.
 
 ## Installation location
 
@@ -65,6 +88,10 @@ The extension can be installed for Visual Studio via the launcher, by navigating
 If you click **Start** and see one of the above error messages, close the Stride Launcher and restart it. This issue is caused by the Stride Launcher not detecting the .NET SDK installation. Restarting the Stride Launcher should resolve the issue. Alternatively, restart your computer.
 
 Example error: ![First launch error](media/stride-launcher-first-time-after-installation-error.webp)
+
+### The Stride Launcher can't install or start
+
+If the first start of the launcher fails, its window says why, with the path of its log. Check your network connection, then click **Repair**.
 
 ### Stride still refuses to open
 

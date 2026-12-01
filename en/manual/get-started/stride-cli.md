@@ -14,7 +14,7 @@ Stride CLI features:
 * Can be a replacement for the Stride Launcher
 
 > [!WARNING]
-> Even though the CLI tool can be a replacement for the launcher, it is still recommended to [install it](../install-and-update/install-stride.md), as it also includes prerequisites for the engine.
+> Even though the CLI tool can be a replacement for the launcher, it is still recommended to [install it](../install-and-update/install-stride.md), as it also includes prerequisites for the engine. `stride launcher` installs it and starts it.
 
 ## Installing Stride CLI
 
@@ -47,6 +47,7 @@ stride
 | `stride new` | Create a project from an installed Stride version's templates. For more information, visit the [Create a new project](#create-a-new-project) section. |
 | `stride upgrade` | Upgrade a project to a newer installed Stride version. For more information, read [Update Stride — Updating your project with Stride CLI](../install-and-update/update-stride.md#updating-your-project-with-stride-cli). |
 | `stride studio` | Open Game Studio. |
+| `stride launcher` | Start the Stride Launcher, and install it first when it is missing. |
 | `stride crash` | List, show and send crash reports saved by Stride's headless tools. |
 | `stride legacy` | List commands kept for older (pre-4.4) Stride projects. |
 | `stride self` | Manage the Stride CLI itself. |
