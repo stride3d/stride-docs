@@ -533,6 +533,15 @@ items:
             href: files-and-folders/external-packages/using-nuget-packages.md
           - name: Publish a NuGet package
             href: files-and-folders/external-packages/publish-a-nuget-package.md
+      - name: Plugins
+        href: files-and-folders/plugins/index.md
+        items:
+          - name: Add plugins to your project
+            href: files-and-folders/plugins/add-plugins-to-your-project.md
+          - name: Creating a plugin
+            href: files-and-folders/plugins/creating-a-plugin.md
+          - name: Plugin package properties
+            href: files-and-folders/plugins/plugin-package-properties.md
       - name: Version control
         href: files-and-folders/version-control.md
       - name: Cached files
