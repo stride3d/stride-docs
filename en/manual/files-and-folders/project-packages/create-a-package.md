@@ -73,7 +73,7 @@ Give the package a name and then continue through the steps until the package is
 > To properly support asset compilation, add a reference to the `Stride.AssetCompiler` package.
 > 
 > ```xml
-> <PackageReference Include="Stride.AssetCompiler" Version="ENGINE VERSION HERE" IncludeAssets="build;buildTransitive" />
+> <PackageReference Include="Stride.AssetCompiler" Version="ENGINE VERSION HERE" />
 > ```
 
 ### [Command line](#tab/command-line)
@@ -122,7 +122,7 @@ dotnet sln add MyGame.MyLibrary
 > To properly support asset compilation, add a reference to the `Stride.AssetCompiler` package.
 > 
 > ```xml
-> <PackageReference Include="Stride.AssetCompiler" Version="ENGINE VERSION HERE" IncludeAssets="build;buildTransitive" />
+> <PackageReference Include="Stride.AssetCompiler" Version="ENGINE VERSION HERE" />
 > ```
 
 ---

@@ -17,7 +17,7 @@ Here's how it looks like in a default game project:
     <PackageReference Include="Stride.Navigation" Version="4.4.0" />
     <PackageReference Include="Stride.Particles" Version="4.4.0" />
     <PackageReference Include="Stride.UI" Version="4.4.0" />
-    <PackageReference Include="Stride.AssetCompiler" Version="4.4.0" IncludeAssets="build;buildTransitive" />
+    <PackageReference Include="Stride.AssetCompiler" Version="4.4.0" />
 
     <PackageReference Include="Stride.Core.Assets" Version="4.4.0" />
   </ItemGroup>
