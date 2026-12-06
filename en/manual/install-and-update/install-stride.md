@@ -6,10 +6,9 @@ If you want to **create games using Stride**, this guide provides the installati
 
 If you're interested in **building the Stride engine from source** or **contributing to its development**, please visit the [Stride GitHub repository](https://github.com/stride3d/stride) for instructions on how to build from source and contribute to the project.
 
-> [!NOTE]
-> This guide is for **Windows users only**. For Linux instructions, visit [Install the editor using Wine](../platforms/linux/install-the-editor-using-wine.md).
-
 ## Installation steps
+
+### [Installer (Windows-only)](#tab/installer)
 
 1. Download the Stride Installer from the [Stride website](http://stride3d.net/download/).
  
@@ -38,6 +37,21 @@ If you're interested in **building the Stride engine from source** or **contribu
 
     ![Stride ready to use](media/stride-launcher.webp)
 
+### [Command line](#tab/cli)
+
+1. Make sure you have the **.NET SDK** installed on your machine.
+
+2. Run the following command to download the launcher:
+
+    ```bash
+    dotnet tool install -g stride.launcher
+    ```
+
+> [!NOTE]
+> If you want to manage versions of Stride through the command line instead of the launcher, check out [Stride CLI](../get-started/stride-cli.md).
+
+---
+
 ## Installation location
 
 The engine and it's editor Game Studio are packaged using [NuGet](https://learn.microsoft.com/en-us/nuget/what-is-nuget), which is the packaging format used in C# projects. This means that **Stride's installation location is managed by the NuGet package manager** and **can't be easily changed by the user**.
@@ -54,9 +68,6 @@ Stride has an optional extension that's available for some IDEs.
 The extension can be installed for Visual Studio via the launcher, by navigating to the **Visual Studio extension** section. For other IDEs, visit the [Stride Extension page](../get-started/visual-studio-extension.md).
 
 ![](media/vs-extension.webp)
-
-> [!NOTE]
-> The "Visual Studio 2022: Install" button will also work for Visual Studio 2026.
 
 ## Troubleshooting
 

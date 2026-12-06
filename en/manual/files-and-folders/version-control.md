@@ -21,19 +21,26 @@ There are certain files that version control should ignore, as they are used for
 Stride generates a `.gitignore` file automatically when creating a new project.
 
 ```
-*.user
-*.lock
-*.lock.json
-.vs/
-_ReSharper*
+# Common files
 *.suo
+*.user
 *.VC.db
-*.vshost.exe
-*.manifest
 *.sdf
+*.lock
+*.log
+
+# IDE files
+_ReSharper*
+.vs/
+.idea/
+
+# Building
 [Bb]in/
-obj/
+[Oo]bj/
+
+# Backups and cache
 Cache/
+.stride-backup-*/
 ```
 
 > [!WARNING]

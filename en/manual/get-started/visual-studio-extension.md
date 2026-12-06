@@ -31,10 +31,10 @@ The Stride Extension for Visual Studio Code / VSCodium is a community project th
 | | Visual Studio | Visual Studio Code / VSCodium |
 | :-- | :-: | :-: |
 | Type | Official | Community project |
-| Shader syntax highlighting | 🟩 | 🟩 |
-| Stride-related utilities | 🟩 | 🟥 |
-| Extra shader development tools | 🟥 | 🟩 |
-| Open source | 🟩 | 🟩 |
+| Shader syntax highlighting | 🟢 | 🟢 |
+| Stride-related utilities | 🟢 | 🔴 |
+| Extra shader development tools | 🔴 | 🟢 |
+| Open source | 🟢 | 🟢 |
 | Repository link | [here](https://github.com/stride3d/stride) | [here](https://github.com/tebjan/Stride.ShaderExplorer) |
 
 ## Opening Game Studio from your IDE

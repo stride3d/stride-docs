@@ -498,7 +498,7 @@ items:
             href: platforms/linux/setup-and-requirements.md
           - name: Install the editor using Wine
             href: platforms/linux/install-the-editor-using-wine.md
-      - name: MacOS
+      - name: macOS
         href: platforms/macos/index.md
       - name: Android
         href: platforms/android/index.md
