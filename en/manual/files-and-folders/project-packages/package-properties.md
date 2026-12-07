@@ -13,7 +13,7 @@ Game Studio allows you to modify some properties of project packages, but for mo
 | Property | Description |
 | :-- | :-- |
 | Graphics API | The graphics API the game is built and run with. Default uses the platform default. |
-| Contains asset types | Whether this project's assembly defines types used in assets (scripts, components, custom asset types), so the editor and asset compiler load it and packing declares it to consumers. Unset, libraries are loaded and other projects are not. |
+| Contains asset types | Whether this project's assembly defines types used in assets (scripts, components, custom asset types), so the editor and asset compiler load it and packing declares it to consumers. Unset, libraries are loaded and other projects are not, so a game whose scripts are in its executable project sets it to true. |
 | Effect Compiler | Indicates whether effect compile should be allowed, and if yes, should it be done locally (if possible) or remotely. |
 | Record used effects | Indicates whether effect compile (local or remote) should be recorded and sent to effect compile server for GameStudio notification. |
 
