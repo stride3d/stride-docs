@@ -46,10 +46,6 @@ dotnet solution add NameOfPlugin/NameOfPlugin.Editor
 The first command will create 3 new packages for your plugin in the `NameOfPlugin` folder and the second one will add them to your solution.
 
 > [!TIP]
-> You can create plugin packages in the root folder by adding `--force --output .` flags to the first command.
+> You can create plugin packages in the same directory as other packages in your project by adding `--force --output .` flags to the first command.
 
 ---
-
-## Cleaning up a new plugin
-
-TODO: Finish this when the plugin template is finalized
