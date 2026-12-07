@@ -4,7 +4,7 @@
 
 ## Explanation
 
-Member that use [DataMemberMode.Content](xref:Stride.Core.DataMemberMode) need to use a mutable value type (e.g. a class). Immutable types in this context are not reference types (e.g. `int`, `struct`) and strings.
+Member that use [DataMemberMode.Content](xref:Stride.Core.DataMemberMode) need to use a mutable value type (e.g. a class). Immutable types in this context mean non-reference types (e.g. `int`, `struct`) and strings.
 
 ## Example
 

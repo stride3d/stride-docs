@@ -4,7 +4,7 @@
 
 ## Explanation
 
-This warning occurs when the automatically generated `Assets` class cannot be generated due to conflicting with an existing namespace.
+This warning occurs when the automatically generated asset constants class cannot be generated due to a conflict with an existing namespace.
 
 ## Example
 

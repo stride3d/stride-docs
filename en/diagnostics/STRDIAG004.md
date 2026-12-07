@@ -7,11 +7,6 @@
 
 Properties need an accessible getter in order to be exposed in the Property grid. This warning occurs when adding the [`[DataMember]`](xref:Stride.Core.DataMemberAttribute) attribute to a property that **doesn't have a `get` (case 1)** or uses one **without a proper accessibility modifier (case 2)**.
 
-```csharp
-[DataMember]
-public string MyProperty { private get; set; }
-```
-
 ## Example
 
 ```csharp

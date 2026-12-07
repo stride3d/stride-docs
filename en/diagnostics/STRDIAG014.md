@@ -5,7 +5,7 @@
 
 ## Explanation
 
-Custom assets that hold their design-time representation in a different assembly (which is typically the case when creating plugins), Stride requires you to register the asset type that should be associated with a given extension using the [`[AssetFileExtension]`](xref:Stride.Core.Serialization.AssetFileExtensionAttribute) attribute.
+Custom assets that hold their design-time representation in a different assembly (which is usually the case for plugins) need to register the asset type that should be associated with a given extension using the [`[AssetFileExtension]`](xref:Stride.Core.Serialization.AssetFileExtensionAttribute) attribute.
 
 ## Example
 
@@ -17,13 +17,13 @@ We then have `EnemyDataAsset` (the design-time representation of the asset) and 
 
 ## Solution
 
-Create a new file `Properties/AssetFileExtension.cs` in the project package holding your runtime custom asset definition and add the following code to it:
+Add the following line to any script in the project package that holds your runtime custom asset definition. For organization purposes, we recommend putting it in `Properties/AssetFileExtension.cs`.
 
 ```csharp
 using Stride.Core.Serialization;
 
 // Create an entry like this for every custom asset defined in your assembly
-[assembly: Stride.Core.Serialization.AssetFileExtension(".myExtensionHere" typeof(AssetType))]
+[assembly: AssetFileExtension(".myExtensionHere" typeof(AssetType))]
 ```
 
 ## References

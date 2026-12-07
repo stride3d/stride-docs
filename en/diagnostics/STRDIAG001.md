@@ -1,10 +1,10 @@
 # Diagnostics warning STRDIAG001
 
-> The [`[DataContract]`](xref:Stride.Core.DataContract) is not valid for the type ___. You have to change its accessor to public or internal.
+> The [`[DataContract]`](xref:Stride.Core.DataContractAttribute) is not valid for the type ___. You have to change its accessor to public or internal.
 
 ## Explanation
 
-The [`[DataContract]`](xref:Stride.Core.DataContractAttribute) can only be applied to `public`/`internal` types. Lower access modifiers (such as `private`) will cause 
+The [`[DataContract]`](xref:Stride.Core.DataContractAttribute) can only be applied to `public`/`internal` types. Lower access modifiers (such as `private`) will cause this warning.
 
 ## Example
 
@@ -32,4 +32,4 @@ To resolve the warning, increase the accessibility of the type to `public`/`inte
 
 ## References
 
-* [Serialisation](../manual/scripts/serialization.md)
+* [Serialization](../manual/scripts/serialization.md)

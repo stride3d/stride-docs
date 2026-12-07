@@ -4,7 +4,7 @@
 
 ## Explanation
 
-This warning occurs when trying to use the [`[DataMember]`](xref:Stride.Core.DataMemberAttribute) attribute with a property or field that isn't accessible to the serializer. Currently, **Stride requires the `public`/`internal`/`internal protected` visibility of members** in order to expose them to the Property grid.
+This warning occurs when trying to use the [`[DataMember]`](xref:Stride.Core.DataMemberAttribute) attribute with a property or field that isn't accessible by the serializer. Currently, **Stride requires the `public`/`internal`/`internal protected` visibility of members** in order to expose them to the Property grid.
 
 > [!NOTE]
 > `internal` and `internal protected` modifiers won't be exposed, unless you specify the [`[DataMember]`](xref:Stride.Core.DataMemberAttribute) attribute.

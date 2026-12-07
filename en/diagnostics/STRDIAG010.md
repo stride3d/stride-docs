@@ -1,10 +1,10 @@
 # Diagnostics warning STRDIAG010
 
-> The type ___ doesn't have a public parameterless constructor, which is needed for serialization.
+> The type ___ doesn't have a **public parameterless constructor**, which is needed for serialization.
 
 ## Explanation
 
-Every struct or class serialized by Stride (including scripts) require a parameterless constructor. Not having one will cause this warning.
+Every struct or class serialized by Stride (including scripts) **require a parameterless constructor.** Not having one will cause this warning.
 
 ## Example
 

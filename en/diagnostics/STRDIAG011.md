@@ -1,6 +1,6 @@
 # Diagnostics warning STRDIAG011
 
-> Asset type ___ declares file extension ___, which is missing from `<StrideProjectAssetExtensions>`. Add `<StrideProjectAssetExtensions>$(StrideProjectAssetExtensions);{1}</StrideProjectAssetExtensions>` to `<PropertyGroup>` in the `.csproj` or `.targets` file, so the asset compiler captures it into the `.sdbuild` manifest.
+> Asset type ___ declares file extension ___, which is missing from `<StrideProjectAssetExtensions>`. Add ___ to `<PropertyGroup>` in the `.csproj` or `.targets` file, so the asset compiler captures it into the `.sdbuild` manifest.
 
 ## Explanation
 
