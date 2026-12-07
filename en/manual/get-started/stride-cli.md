@@ -92,6 +92,26 @@ stride upgrade 4.3 # Upgrade the project to 4.3
 
 For more information visit [Update Stride — Updating your project with Stride CLI](../install-and-update/update-stride.md#updating-your-project-with-stride-cli).
 
+### Try nightly builds
+
+Nightly builds are made every day from the development branch of Stride, the next version of the engine. They let you try new features before a release, such as the new Game Studio of Stride 4.5, which also runs on macOS and Linux. They aren't fully tested.
+
+The CLI never picks a nightly build unless you pass `--nightly`, even with `--prerelease`.
+
+```bash
+stride sdk available --nightly # List the available versions, nightly builds included
+stride sdk install --nightly # Install the latest nightly build
+stride new game -n ProjectX --nightly && cd ProjectX # Create a project on it and enter its directory
+stride studio # Open Game Studio of the project's version
+```
+
+Nightly builds come from their own NuGet feed, `https://packages.stride3d.net/nightly/index.json`. `stride sdk install --nightly` and `stride sdk update --nightly` add it to your user NuGet.config, so that your projects can restore their packages.
+
+The feed keeps only the latest 14 builds of each version (about two weeks). To move a project to a newer nightly build, run `stride sdk update --nightly`, then `stride upgrade --nightly` in the project's directory.
+
+> [!WARNING]
+> Game Studio of a nightly build upgrades the projects you open with it, and older versions of Stride can't open them afterwards. Commit your project to source control, or back it up, before you open it with a nightly build.
+
 ## See also
 
 * [Manage versions](../install-and-update/manage-versions.md)
