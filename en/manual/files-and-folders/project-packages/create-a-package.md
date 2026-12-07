@@ -22,8 +22,6 @@ To create a new platform package, in the **Solution explorer** panel right click
 
 You will then be able to choose from one of the templates. For a basic code library, select **Code library**.
 
-TODO: IMAGE
-
 ### [Command line](#tab/command-line)
 
 You can also create a library by using [Stride CLI](../../get-started/stride-cli.md).
