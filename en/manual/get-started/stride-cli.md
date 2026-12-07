@@ -87,7 +87,7 @@ The CLI can upgrade projects similarly to Game Studio. On top of changing the en
 ```bash
 stride upgrade # Upgrade the project to the latest version
 stride upgrade --prerelease # Consider beta versions
-stride upgrade 4.3 # Upgrade the project to 4.3
+stride upgrade --version 4.4 # Upgrade the project to the newest installed 4.4
 ```
 
 For more information visit [Update Stride — Updating your project with Stride CLI](../install-and-update/update-stride.md#updating-your-project-with-stride-cli).
