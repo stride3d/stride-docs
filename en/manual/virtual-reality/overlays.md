@@ -21,7 +21,7 @@ This page explains how to add an overlay. To display a **UI** in an overlay, you
 
     ![Select forward renderer](media/select-forward-renderer.png)
 
-3. In the **Property grid** (on the right by default), expand **VR Settings**.
+3. In the **Property grid** (on the right by default), expand **Virtual Reality** (set it to **VR headset** first if it's empty).
 
     ![VR settings](media/vr-settings.png)
 
