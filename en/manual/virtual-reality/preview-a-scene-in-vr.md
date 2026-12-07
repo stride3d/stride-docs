@@ -22,11 +22,11 @@ To do this:
 
     ![Node connections](media/node-connections.png)
 
-3. With the forward renderer node selected, in the **Property grid**, enable **VRRendererSettings**.
+3. With the forward renderer node selected, in the **Property grid**, under **Virtual Reality**, enable **Enabled**.
 
     ![Select editor renderer](media/enable-vr.png)
 
-Your VR device displays the scene preview. To display the scene on your monitor instead, disable **VRRendererSettings**.
+Your VR device displays the scene preview. To display the scene on your monitor instead, disable **Enabled** under **Virtual Reality**.
 
 ## Create a separate renderer to preview scenes in VR
 
@@ -59,7 +59,7 @@ If your editor and game nodes are connected to the same forward renderer, you mi
 
     ![Node connections](media/node-connections.png)
 
-5. Set the properties of the new forward renderer so they're identical to the forward renderer you use to run the game in VR, including the VR settings.
+5. Set the properties of the new forward renderer so they're identical to the forward renderer you use to run the game in VR, including **Virtual Reality**.
 
     > [!Tip]
     > You can right-click a property to copy or paste it.
@@ -69,7 +69,7 @@ If your editor and game nodes are connected to the same forward renderer, you mi
     > [!NOTE]
     > Make sure the forward renderer has VR enabled. For instructions, see [Enable VR](enable-vr.md).
 
-Stride displays the scene preview in your VR device. To display the scene on your monitor instead, disable **VRRendererSettings** in the properties of the new forward renderer.
+Stride displays the scene preview in your VR device. To display the scene on your monitor instead, disable **Enabled** under **Virtual Reality** in the properties of the new forward renderer.
 
 ![Enable VR](media/vr-renderer-settings.png)
 

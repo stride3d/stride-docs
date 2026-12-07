@@ -1,6 +1,8 @@
 # Virtual reality (VR)
 
-Stride currently supports the Oculus Rift and Vive virtual reality (VR) devices.
+Stride runs virtual reality (VR) headsets through OpenXR and OpenVR, on Windows with Direct3D 11. OpenXR runs the headsets whose runtime implements it, such as Meta's (Rift, and Quest through Link) and SteamVR's. OpenVR runs the SteamVR headsets, such as the Vive and the Index.
+
+VR is in the `Stride.VirtualReality` package: a game that uses VR references it (see [Enable VR](enable-vr.md)).
 
 ![Virtual reality](media/virtual-reality.png)
 

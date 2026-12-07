@@ -22,7 +22,7 @@ To disable camera movement from inputs other than VR devices:
 
     ![Select forward renderer](media/select-forward-renderer.png)
 
-3. In the **Property grid** (on the right by default), expand **VR Settings**.
+3. In the **Property grid** (on the right by default), expand **Virtual Reality** (set it to **VR headset** first if it's empty).
 
     ![VR settings](media/vr-settings.png)
 
