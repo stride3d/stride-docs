@@ -36,7 +36,7 @@ Under each of those elements, there are 2 folders: **Assets** and **Code**.
 
 ## Asset view
 
-![An image of the asset view.](media/asset-view.webp)
+![An image of the Asset view.](media/asset-view.webp)
 
 The **Asset view** displays contents of a selected folder in the **[Solution explorer](#solution-explorer)**.
 
