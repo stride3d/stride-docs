@@ -59,7 +59,7 @@ Normal map textures have two properties in addition to the [common texture prope
 
 | Property | Description
 |----------|---------
-| Invert Y | Have positive Y components (green pixels) face up in tangent space. This option depends on the tools you use to create normal maps.
+| OpenGL format (Y+) | Called **Invert Y** before Stride 4.5. Have positive Y components (green pixels) face up in tangent space. This option depends on the tools you use to create normal maps.
 
 For information about normal map properties in materials, see [Materials — Geometry attributes](../materials/geometry-attributes.md).
 
