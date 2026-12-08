@@ -38,10 +38,7 @@ Before getting started, ensure your Linux system is ready.
     
     For more information about the Stride CLI tool, visit [Stride CLI](../../get-started/stride-cli.md)
 
-Additionally, you will have to download a few **Windows** applications.
-
-1. **Download the .NET 10 SDK installer for Windows.** We will have to install it using the compatibility layer in order for Game Studio to work. You can get it from [this page](https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/sdk-10.0.400-windows-x64-installer).
-2. **Download the Stride installer.** We only actually need it for installing Stride's Windows prerequiseties. You can get it from [the official website](http://stride3d.net/download/).
+Additionally, **download the .NET 10 SDK installer for Windows.** We will have to install it using the compatibility layer in order for Game Studio to work. On [the .NET 10 download page](https://dotnet.microsoft.com/download/dotnet/10.0), take the **Windows x64 installer** of the latest SDK.
 
 ## Installation steps
 
@@ -64,7 +61,7 @@ Additionally, you will have to download a few **Windows** applications.
 
     ![](media/bottles-enter-bottle.webp)
 
-3. **Run the .NET 10 SDK installer for Windows using Proton.** In *Bottles*, click **▶️ Run Executable...** and select the `.exe` file for the SDK installer. If you missed this step in [prerequiseties](#prerequisites-and-preparation), you can get the installer from [this page](https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/sdk-10.0.400-windows-x64-installer).
+3. **Run the .NET 10 SDK installer for Windows using Proton.** In *Bottles*, click **▶️ Run Executable...** and select the `.exe` file for the SDK installer. If you missed this step in [prerequiseties](#prerequisites-and-preparation), you can get the installer from [the .NET 10 download page](https://dotnet.microsoft.com/download/dotnet/10.0).
 
     ![](media/bottles-run-executable.webp)
 
@@ -72,22 +69,14 @@ Additionally, you will have to download a few **Windows** applications.
 
     ![](media/proton-dotnet-installer.webp)
 
-4. **Run the Stride installer.** In *Bottles*, click **▶️ Run Executable...** and select the `StrideSetup.exe` file. If you missed this step in [prerequiseties](#prerequisites-and-preparation), you can get the installer from [this page](http://stride3d.net/download/).
-
-    ![](media/bottles-run-executable.webp) 
-
-    Follow the on-screen instructions until the installation **succeeds or crashes** (it should be okay as long as it managed to install the prerequiseties).
-
-    ![](media/proton-stride-installer.webp)
-
-5. **Install the engine on your system.** [Stride CLI](../../get-started/stride-cli.md) lets you manage installations of the engine directly through the command line. We will use it in order to download the editor application.
+4. **Install the engine on your system.** [Stride CLI](../../get-started/stride-cli.md) lets you manage installations of the engine directly through the command line. We will use it in order to download the editor application.
 
     ```bash
     # Install the latest version (including betas)
     stride sdk install --prerelease
     ```
 
-6. **Create a symlink with the system nuget cache.** The editor needs access to the nuget cache folder. In most Linux distributions, its located in `~/.nuget`.
+5. **Create a symlink with the system nuget cache.** The editor needs access to the nuget cache folder. In most Linux distributions, its located in `~/.nuget`.
 
     For *Bottles*, click the button next to **Browse C:/ drive** and locate your user folder (should be in `drive_c/users/<nameOfUser>`).
 
@@ -101,6 +90,12 @@ Additionally, you will have to download a few **Windows** applications.
 
     > [!WARNING]
     > For *bottles* and all *flatpak* applications, the symlink needs to be **relative!**
+
+6. **Install Stride's Windows prerequisites.** Each version of Game Studio comes with an installer for the Windows programs it needs, such as the Visual C++ Redistributable. In *Bottles*, click **▶️ Run Executable...** and select `install-prerequisites.exe` from `drive_c/users/<nameOfUser>/.nuget/packages/stride.gamestudio/<engineVersion>/tools/`.
+
+    ![](media/bottles-run-executable.webp)
+
+    Follow the on-screen instructions to complete the installation.
 
 7. **Install required nuget packages.** We will also have to download a few packages to the cache. The easiest way of doing this is to:
 
@@ -175,10 +170,6 @@ As stated previously, **this way of using the engine isn't supported**, so you m
 You might encounter this problem when using multiple displays with different scalling. As a workaround, you can **enable virtual desktop**, which will create a fake desktop environment for the window.
 
 In *Botles*, you can do this by going to **Settings > Display > Advanced Display Settings > Virtual Desktop**. This can also be adjusted per-shortcut.
-
-### `StrideSetup.exe` crashed before finishing
-
-As mentioned in the [installation steps](#installation-steps), **this shouldn't cause any issues**, as long as it managed to install the prerequiseties.
 
 ### Game Studio says to install the `.NET Runtime`
 
