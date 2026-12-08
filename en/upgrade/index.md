@@ -14,8 +14,8 @@ The log and `upgrade-report.md` link each step to its section below. A section s
 - A step that can't change one file leaves that file as it was and changes the others. The upgrade goes on, and `upgrade-report.md`, next to the solution, lists the files to fix by hand.
 - A step of the whole project (the project file, the package references, or the code as a whole) stops the upgrade of the whole solution, so that its projects stay on one version. Game Studio then asks what to do with the files:
   - **Revert** (the default) puts back every file the upgrade changed, in every project. The projects stay on their version, and their next upgrade runs every step again. The report of the upgrade goes in the backup folder (`.stride-backup-<date>`, next to the solution), with the files it explains.
-  - **Keep** leaves the files as the upgrade left them, and opens the solution. Each project that didn't finish records the steps that are left (`Unfinished` in its `StridePackageUpgradeRecord`), also a project that only stopped because a project it references failed.
-- An upgrade that left items to do by hand, kept or finished, keeps its backup, and the records of its projects name it (`Backup` in their `StridePackageUpgradeRecord`). You can then [revert it](#revert-an-upgrade) later.
+  - **Keep** leaves the files as the upgrade left them, and opens the solution. Each project that didn't finish records the steps that are left (`Unfinished` in its `StrideUpgradeRecord`), also a project that only stopped because a project it references failed.
+- An upgrade that left items to do by hand, kept or finished, keeps its backup, and the records of its projects name it (`Backup` in their `StrideUpgradeRecord`). You can then [revert it](#revert-an-upgrade) later.
 - Without a backup, there is nothing to put back: the files are always kept.
 - `stride upgrade` reverts by default. Pass `--keep-partial` to keep the files, and `--report <file>` to write what the upgrade did to a file.
 
