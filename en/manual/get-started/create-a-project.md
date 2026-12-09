@@ -95,6 +95,8 @@ Stride provides additional asset packs to help you more easily get started worki
     cd ./NameOfGame/NameOfGame.Game
     ```
 
+    From Stride CLI 1.0.5, you can also stay in the solution folder: the pack then goes into the game's `.Game` package.
+
 2. Find the asset pack you want to use. For a list of all asset packs, use the following command and look for items under `Stride.Templates.AssetPacks`.
 
     ```bash
@@ -107,7 +109,10 @@ Stride provides additional asset packs to help you more easily get started worki
     stride new AssetPackIdHere
     ```
 
-You should now notice new files appear in the `Assets` and `Resources` folders.
+You should now notice new files appear in the first asset folder and the first resource folder that the package lists in its `.sdpkg` file (`Assets` and `Resources` by default).
+
+> [!NOTE]
+> If you make your own asset pack, put its license in the package metadata (`PackageLicenseExpression` or `PackageLicenseFile`, or `<license>` in a nuspec), with the license file at the root of the `.nupkg`. Nothing is then copied into the user's project.
 
 ## Create a project with dotnet templates
 
