@@ -23,6 +23,12 @@ The `Stride.Core.CompilerServices` is linked to `Stride.Core`, the diagnostic An
 > [!WARNING]
 > Note that diagnostic feature is experimental and may not work as expected. Warnings may contain solutions that don't work yet.
 
+## Shader compiler (SDSL)
+
+The shader compiler reports `SDSLxxxx` codes when it compiles a shader class (`.sdsl`) or builds an effect: in the asset build, in Game Studio and at run time.
+
+- [SDSL0316](SDSL0316.md): a texture, sampler or buffer in a `cbuffer`
+
 ## References
 
 - [Rule of Thumb Serialization](../manual/scripts/serialization.md#rule-of-thumb)
