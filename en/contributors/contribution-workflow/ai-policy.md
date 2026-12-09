@@ -36,7 +36,8 @@ API documentation should follow the rules for [documentation and website content
   * We allow using AI-powered autocorrect to write content
   * We allow using AI for research purposes, summarizing parts of the engine or creating initial drafts, as long as its output isn't directly used in content
   * [Engine architecture documentation](../engine/architecture/index.md) that is hosted in the [`docs/` folder](https://github.com/stride3d/stride/tree/master/docs) in the `stride` repository is excluded from these rules and is allowed to feature AI-written content
-* AI cannot be used for creating any media content such as screenshots or visualizations
+  * Core maintainers may use AI to generate missing documentation before a release, as long as the intention is to eventually replace it with a non-AI version
+* Generative AI cannot be used for creating any media content such as screenshots or visualizations
   * Screenshots cannot feature AI-generated assets such as images or models
 * We allow using AI for maintenance work (e.g. updating formatting or bulk-removing sections)
 * We allow using LLM models in accessibility features, such as translating pages to unsupported languages
