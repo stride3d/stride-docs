@@ -86,7 +86,7 @@ Step by step:
 
 1. **Checkout Stride Docs** into a `stride-docs` folder, with `lfs: true` so that images and other large assets are fetched rather than left as pointer files
 1. **Install the .NET 10 SDK**
-1. **Checkout [stride3d/stride](https://github.com/stride3d/stride)** into a sibling folder, also with Git LFS. The engine source is needed to generate the API reference, its upgrade steps to check the upgrade guide, and its `docs` folder gives the engine architecture pages of the contributors section
+1. **Checkout [stride3d/stride](https://github.com/stride3d/stride)** into a sibling folder, also with Git LFS. The engine source is needed to generate the API reference, and its `docs` folder gives the upgrade guide, the diagnostics and the engine architecture pages of the contributors section
 1. **Install DocFX** as a global tool, at a specific version (see [Upgrading Docfx](docfx.md#upgrading-docfx))
 1. **Build the documentation** by running `build-all.bat`, which drives `BuildDocs.ps1` in non-interactive mode and writes the result into `_site`
 

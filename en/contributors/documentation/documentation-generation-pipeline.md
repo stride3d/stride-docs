@@ -55,6 +55,8 @@ In this part, we elaborate on the individual steps involved in the documentation
   - Queries if the user wants to re-use already generated Stride API yml files.
 - **Start-LocalWebsite**
   - If selected, launches a local web server to host the generated website.
+- **Copy-EngineDocs**
+  - Copies `en/upgrade`, `en/diagnostics` and `en/includes/upgrade` from the `docs` folder of the [stride](https://github.com/stride3d/stride) checkout next to `stride-docs`, where they're written with the engine code. The paths are the same, so their links are copied as they are.
 - **Generate-APIDoc**
   - Executes `docfx.exe` to generate the metadata needed for the Stride API documentation.
 - **Remove-APIDoc**

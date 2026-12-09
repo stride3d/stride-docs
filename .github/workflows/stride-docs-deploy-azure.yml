@@ -116,7 +116,7 @@ jobs:
           fi
           echo "Deployed: [\`${deployed:0:7}\`]($repo/commit/$deployed) of $(jq -r '.docs.branch // "?"' <<< "$record"), $(jq -r '.date' <<< "$record"), [run]($(jq -r '.run' <<< "$record"))"
           echo
-          # The API and the architecture pages also change with Stride, even when the docs commit doesn't
+          # The API, the upgrade guide, the diagnostics and the architecture pages also change with Stride, even when the docs commit doesn't
           stride=$(jq -r '.stride.commit // empty' <<< "$record")
           if [ -n "$stride" ]; then
             stride_branch=${STRIDE_BRANCH:-$(jq -r '.stride.branch // "master"' <<< "$record")}
@@ -214,8 +214,8 @@ jobs:
         path: ${{ env.DOCS_PATH }}
         lfs: ${{ env.SECTIONS != 'root' }}
 
-    # Also for the unversioned sections: the upgrade guide is checked against the upgrade steps of Stride,
-    # and the engine architecture pages of the contributors section come from its docs/ folder
+    # Also for the unversioned sections: the upgrade guide and the engine architecture pages of the contributors section
+    # come from its docs/ folder
     - name: Run Global Setup
       if: env.SECTIONS != 'root'
       id: setup

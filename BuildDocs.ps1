@@ -74,6 +74,8 @@ $Settings = [PSCustomObject]@{
     ManualFolderName = "manual"
     DocsUrl = "https://doc.stride3d.net"
     EngineRepositoryUrl = "https://github.com/stride3d/stride/tree/master"
+    # Folders of en/ written with the engine code, in the docs/ folder of the stride repository at the same paths (see Copy-EngineDocs)
+    EngineDocs = @('upgrade', 'diagnostics', 'includes/upgrade')
 }
 
 # To Do fix, GitHub references, fix sitemap links to latest/en/
@@ -173,8 +175,9 @@ function Copy-ArchitectureDocs {
         Remove-Item $architectureFolder/* -Recurse -Verbose
     }
 
-    # Copy files
-    Get-ChildItem $engineDocsFolder -Force | ForEach-Object {
+    # Copy files, without the folders of Copy-EngineDocs and the README.md that explains the folder
+    $engineDocsRoots = $Settings.EngineDocs | ForEach-Object { ($_ -split '/')[0] }
+    Get-ChildItem $engineDocsFolder -Force | Where-Object { $_.Name -notin $engineDocsRoots -and $_.Name -ne 'README.md' } | ForEach-Object {
         Copy-Item $_.FullName (Join-Path $architectureFolder $_.Name) -Recurse -Verbose
     }
 
@@ -219,6 +222,30 @@ function Copy-ArchitectureDocs {
     $sectionIndex = "en/contributors/engine/architecture-index.md"
     if (Test-Path $sectionIndex) {
         Copy-Item $sectionIndex "$architectureFolder/index.md"
+    }
+}
+
+function Copy-EngineDocs {
+    # The upgrade guide and the diagnostics are written with the engine code, in the docs/ folder of the stride repository,
+    # at the paths they have in en/: copied as they are, links included. The checkout gives the version of the diagnostics.
+    $engineDocsFolder = Join-Path $PSScriptRoot "..\stride\docs"
+    if (-not (Test-Path $engineDocsFolder)) {
+        Write-Warning "Not copying $($Settings.EngineDocs -join ', ') from the main engine repository: can't find $engineDocsFolder. Make sure the stride directory is located next to stride-docs."
+        return
+    }
+
+    Write-Host -ForegroundColor Green "Copying $($Settings.EngineDocs -join ', ') from the main engine repository..."
+    foreach ($folder in $Settings.EngineDocs) {
+        $source = Join-Path $engineDocsFolder $folder
+        $destination = "en/$folder"
+        if (Test-Path $destination) {
+            Remove-Item $destination -Recurse -Force
+        }
+        if (Test-Path $source) {
+            Copy-Item $source $destination -Recurse
+        } else {
+            Write-Warning "The main engine repository has no docs/$folder."
+        }
     }
 }
 
@@ -381,29 +408,6 @@ function Test-ReleaseNotesIndex {
     $target = $redirect.Matches[0].Groups[1].Value
     if (-not (Test-Path (Join-Path (Split-Path $index) $target) -PathType Leaf)) {
         throw "en/release-notes/index.md redirects to $target, which isn't a page of the release notes."
-    }
-}
-
-function Test-UpgradeGuide {
-    # Each upgrade step of Stride (the list Stride checks in) has a section in the page of its version, which the upgrade report
-    # links to by the step ID: Stride-4.5.0-P2 -> en/upgrade/4.5.md#stride-4.5.0-p2. Its heading starts with the ID, which
-    # en/template/conceptual.extension.js makes the anchor. A missing anchor opens the top of the page.
-    $stepList = Join-Path $PSScriptRoot "..\stride\sources\engine\Stride.Assets\StridePackageUpgrader.Steps.md"
-    if (-not (Test-Path $stepList)) {
-        Write-Warning "Not checking the upgrade guide: can't find $stepList. Make sure the stride directory is located next to stride-docs."
-        return
-    }
-
-    $missing = foreach ($line in Get-Content $stepList -Encoding UTF8) {
-        if ($line -notmatch '^\| `(Stride-(\d+)\.(\d+)\.[^`]+)` \|') { continue }
-        $id = $Matches[1]
-        $page = "en/upgrade/$($Matches[2]).$($Matches[3]).md"
-        if (-not (Test-Path $page) -or -not (Select-String -Path $page -Pattern "^### $([regex]::Escape($id)) " -CaseSensitive -Quiet)) {
-            "$id in $page"
-        }
-    }
-    if ($missing) {
-        throw "The upgrade guide has no section for these steps of Stride: $($missing -join ', '). Add one to the page of the version, with a heading that starts with the ID: ### <ID> <title>."
     }
 }
 
@@ -1119,7 +1123,8 @@ else {
 
 # Before the API metadata, which takes a while, so that missing release notes of the version fail the build right away
 Test-ReleaseNotes
-if ($buildUnversioned) { Test-UpgradeGuide }
+
+Copy-EngineDocs
 
 # Generate API doc, which the unversioned sections don't use
 if (-not $buildVersioned)
