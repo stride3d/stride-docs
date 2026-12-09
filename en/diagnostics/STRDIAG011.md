@@ -4,7 +4,7 @@
 
 ## Explanation
 
-Custom assets define their own file extension with the [`[AssetDescription]`](xref:Stride.Core.Assets.AssetDescriptionAttribute) attribute which also has to be added in the `.csproj` file that they belong to. This warning occurs when that second step was missed.
+Custom assets that inherit from [`IProjectAsset`](xref:Stride.Core.Assets.IProjectAsset) need to add their extension to the `.csproj` file that they belong to.
 
 ## Example
 
@@ -13,8 +13,9 @@ Here's a file that's placed in `MyGame.CustomAssets/Example.cs`.
 ```csharp
 using Stride.Core.Assets;
 
+[DataContract]
 [AssetDescription(".example", AllowArchetype = false)]
-public sealed class Example : Asset
+public sealed class Example : ProjectSourceCodeAsset
 {
     
 }
@@ -41,20 +42,13 @@ The above project is missing the `<StrideProjectAssetExtensions>` property, whic
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>MyGame.CustomAssets</RootNamespace>
-    <StrideProjectAssetExtensions>.example</StrideProjectAssetExtensions>
+    <StrideProjectAssetExtensions>$(StrideProjectAssetExtensions);.example</StrideProjectAssetExtensions>
   </PropertyGroup>
 
   ...
 
 </Project>
 ```
-
-> [!TIP]
-> If your project package defines multiple assets with different extensions, you can add them to the `.csproj` by joining them together with `;`
-> 
-> ```xml
-> <StrideProjectAssetExtensions>.example;.other;.etc</StrideProjectAssetExtensions>
-> ```
 
 ## Solution
 
