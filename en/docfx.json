@@ -110,7 +110,8 @@
           "community-resources/**/*.md"
         ],
         "exclude": [
-          "contributors/engine/architecture-index.md"
+          "contributors/engine/architecture-index.md",
+          "**/includes/**"
         ]
       },
       {

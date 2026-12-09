@@ -8,7 +8,7 @@ These repository instructions guide GitHub Copilot (and similar AI assistants) w
 
 ## Repository scope and layout
 - Primary content: Markdown under `en/`.
-- Not in this repository: `en/upgrade/`, `en/diagnostics/` and `en/includes/upgrade/` are written with the engine code, in the `docs/` folder of [stride](https://github.com/stride3d/stride). `BuildDocs.ps1` copies them into `en/`; edit them there.
+- Not in this repository: `en/upgrade/` and `en/diagnostics/` are written with the engine code, in the `docs/` folder of [stride](https://github.com/stride3d/stride). `BuildDocs.ps1` copies them into `en/`; edit them there.
 - Navigation/ToC: `en/manual/toc.yml`.
 - Glossary: `en/manual/glossary/index.md`.
 - Code samples/snippets may appear in articles but are illustrative; they are not compiled from this repo.

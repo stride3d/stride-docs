@@ -75,7 +75,7 @@ $Settings = [PSCustomObject]@{
     DocsUrl = "https://doc.stride3d.net"
     EngineRepositoryUrl = "https://github.com/stride3d/stride/tree/master"
     # Folders of en/ written with the engine code, in the docs/ folder of the stride repository at the same paths (see Copy-EngineDocs)
-    EngineDocs = @('upgrade', 'diagnostics', 'includes/upgrade')
+    EngineDocs = @('upgrade', 'diagnostics')
 }
 
 # To Do fix, GitHub references, fix sitemap links to latest/en/
@@ -176,8 +176,7 @@ function Copy-ArchitectureDocs {
     }
 
     # Copy files, without the folders of Copy-EngineDocs and the README.md that explains the folder
-    $engineDocsRoots = $Settings.EngineDocs | ForEach-Object { ($_ -split '/')[0] }
-    Get-ChildItem $engineDocsFolder -Force | Where-Object { $_.Name -notin $engineDocsRoots -and $_.Name -ne 'README.md' } | ForEach-Object {
+    Get-ChildItem $engineDocsFolder -Force | Where-Object { $_.Name -notin $Settings.EngineDocs -and $_.Name -ne 'README.md' } | ForEach-Object {
         Copy-Item $_.FullName (Join-Path $architectureFolder $_.Name) -Recurse -Verbose
     }
 
