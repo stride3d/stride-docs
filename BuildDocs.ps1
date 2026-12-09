@@ -65,8 +65,6 @@ $Settings = [PSCustomObject]@{
     # Sections of en/ that aren't versioned: built from master into /en/, redirected there from every version (see web.config)
     UnversionedSections = @($versionsJson.unversioned)
     UnversionedDirectory = "_site/en"
-    # Versions hosted on the website, the release notes link to their own version when it's one of them
-    HostedVersions = @($versionsJson.docs | ForEach-Object { $_.url })
     LocalTestHostUrl = "http://localhost:8080/$Version/en/index.html"
     LanguageJsonPath = "en\languages.json"
     LogPath = ".\build.log"
@@ -511,7 +509,8 @@ function Build-UnversionedDoc {
 
 function Get-VersionedLink {
     # A link of an unversioned page to a versioned page (i.e. ../manual/index.md from release-notes/4.2.md or upgrade/4.2.md):
-    # absolute, to the version of the release notes or upgrade guide page when it's hosted, else to latest. With -AlsoUnversionedPages, a link to a
+    # absolute, to the version of the release notes or upgrade guide page (web.config redirects a version that isn't deployed, such
+    # as the one in development or 2.0, to latest), and to latest from other pages. With -AlsoUnversionedPages, a link to a
     # page of an unversioned section (i.e. ../upgrade/4.4.md) is made absolute too: /en/upgrade/4.4.html. $null for other links.
     param ([string]$Page, [string]$Href, [switch]$AlsoUnversionedPages)
 
@@ -530,7 +529,7 @@ function Get-VersionedLink {
     if (Test-Path (Join-Path $Settings.UnversionedDirectory $target) -PathType Leaf) { return $null }
 
     $version = "latest"
-    if ($Page -match '^(?:release-notes|upgrade)/(\d+\.\d+)\.(?:md|html)$' -and $Settings.HostedVersions -contains $Matches[1]) {
+    if ($Page -match '^(?:release-notes|upgrade)/(\d+\.\d+)\.(?:md|html)$') {
         $version = $Matches[1]
     }
     return "/$version/en/$($target -replace '\.md$', '.html')$suffix"

@@ -69,7 +69,7 @@ In this part, we elaborate on the individual steps involved in the documentation
   - PostProcessing-Fixing404AbsolutePath
     - Modifies asset (CSS, JS, ) paths in `404.html` to be absolute, as required by IIS for 404 page (for both builds).
   - PostProcessing-LinksToUnversionedSections, PostProcessing-LinksToVersionedDocs
-    - Fix the links between both builds, which docfx keeps as they're written: links to unversioned sections stay relative to the version (`web.config` redirects them to `en/`), links of the release notes to the versioned documentation go to the documentation of their version when it's hosted, else to latest.
+    - Fix the links between both builds, which docfx keeps as they're written: links to unversioned sections stay relative to the version (`web.config` redirects them to `en/`), links of the release notes and of the upgrade guide to the versioned documentation go to the documentation of their version (`web.config` redirects a version that isn't deployed to latest).
   - Merge-SearchIndex
     - Merges the search indexes of both builds, so that searching from any page finds all sections: the index of the version folder has that version, the one of `_site/en` the latest version. With `-SearchIndexSite`, the half that isn't built comes from the deployed site, and the index of a folder that isn't built is written alone (i.e. `_site/en/index.json`), see [Search index](github-actions.md#search-index).
   - Copy-ExtraItems
