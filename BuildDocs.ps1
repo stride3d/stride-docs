@@ -510,8 +510,8 @@ function Build-UnversionedDoc {
 }
 
 function Get-VersionedLink {
-    # A link of an unversioned page to a versioned page (i.e. ../manual/index.md from release-notes/4.2.md):
-    # absolute, to the version of the release notes when it's hosted, else to latest. With -AlsoUnversionedPages, a link to a
+    # A link of an unversioned page to a versioned page (i.e. ../manual/index.md from release-notes/4.2.md or upgrade/4.2.md):
+    # absolute, to the version of the release notes or upgrade guide page when it's hosted, else to latest. With -AlsoUnversionedPages, a link to a
     # page of an unversioned section (i.e. ../upgrade/4.4.md) is made absolute too: /en/upgrade/4.4.html. $null for other links.
     param ([string]$Page, [string]$Href, [switch]$AlsoUnversionedPages)
 
@@ -530,7 +530,7 @@ function Get-VersionedLink {
     if (Test-Path (Join-Path $Settings.UnversionedDirectory $target) -PathType Leaf) { return $null }
 
     $version = "latest"
-    if ($Page -match '^release-notes/(\d+\.\d+)\.(?:md|html)$' -and $Settings.HostedVersions -contains $Matches[1]) {
+    if ($Page -match '^(?:release-notes|upgrade)/(\d+\.\d+)\.(?:md|html)$' -and $Settings.HostedVersions -contains $Matches[1]) {
         $version = $Matches[1]
     }
     return "/$version/en/$($target -replace '\.md$', '.html')$suffix"
