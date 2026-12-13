@@ -1,6 +1,6 @@
 # Plugins
 
-Plugins in Stride are a way to extend the engine's functionality through external packages that integrate themselves with the runtime, the asset compiler and Game Studio.
+Plugins in Stride are a way to extend the engine's functionality through external packages that integrate themselves with the **runtime**, the **asset compiler** and **Game Studio**.
 
 Plugins can be created and shared by anyone.
 

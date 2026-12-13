@@ -29,7 +29,7 @@ Plugins get added to projects by adding their runtime packages as dependencies t
 
 ## Package kind
 
-The `<StridePackageKind>` property determines the type of the package (runtime, asset or editor). Possible values include: `Editor`, `Asset` and `Runtime`.
+The `<StridePackageKind>` property determines the type of the package (runtime, asset or editor). Possible values include: `Editor`, `Assets` and `Runtime`.
 
 > [!NOTE]
 > Unknown values (or no value) are same as setting `Runtime`.

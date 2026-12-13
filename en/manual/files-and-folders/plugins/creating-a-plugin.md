@@ -1,16 +1,10 @@
 # Creating a plugin
 
-Stride provides a template for creating new plugins in your projects.
-
-The plugin template contains built-in scripts to quickly get you up-to-speed:
-
-* Example custom asset, including templates and sprites
-* Example custom editor gizmo
-* Example editor plugin
+This page goes into how to create custom plugins.
 
 ## Create a new plugin project
 
-In the project creation dialogue, you can select the **Plugin** template to create a new project that only contains plugin code.
+In the project creation dialogue, you can select either the **Empty plugin** or **Plugin example** templates to create a new project that only contains plugin code.
 
 TODO: IMAGE
 
@@ -24,7 +18,10 @@ For more information on how to do this, see [Create a project](../../get-started
 
     ![](../project-packages/media/game-studio-new-package.webp)
 
-2. Select **Plugin**.
+2. Select one of the following options:
+
+    * **Empty plugin** - an empty plugin that contains only the bare necessities
+    * **Plugin example** - a plugin with a custom asset, an editor gizmo and a component with a custom icon
 
     TODO: IMAGE
 
@@ -36,14 +33,15 @@ Now, you should see 3 new packages appear in your project.
 
 ### [Stride CLI](#tab/cli)
 
-Run the following commands:
+You can create new plugins using the `stride new` command. You can use one of the following templates:
+
+* plugin - an empty plugin that only contains the bare necessities
+* plugin-example - a plugin containing a custom asset, editor gizmo and a component with a custom icon
 
 ```bash
-stride new plugin --name NameOfPlugin --version StrideVersionUsedByProject
+stride new plugin-example --name NameOfPlugin --version StrideVersionUsedByProject
 dotnet solution add NameOfPlugin/NameOfPlugin.Editor
 ```
-
-The first command will create 3 new packages for your plugin in the `NameOfPlugin` folder and the second one will add them to your solution.
 
 > [!TIP]
 > You can create plugin packages in the same directory as other packages in your project by adding `--force --output .` flags to the first command.
