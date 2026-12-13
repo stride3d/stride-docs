@@ -496,9 +496,9 @@ items:
         items:
           - name: Setup and requirements
             href: platforms/linux/setup-and-requirements.md
-          - name: Install the editor using Wine
+          - name: Install the WPF editor using Wine
             href: platforms/linux/install-the-editor-using-wine.md
-      - name: MacOS
+      - name: macOS
         href: platforms/macos/index.md
       - name: Android
         href: platforms/android/index.md

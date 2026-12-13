@@ -6,7 +6,7 @@ This page explains how to launch your game using Game Studio or Visual Studio.
 
 ## Launch a game from Game Studio
 
-  1. In the **Solution Explorer**, right-click in your target platform, then choice **Set as current project**.
+  1. In the **Solution explorer**, right-click in your target platform, then choice **Set as current project**.
 
       ![Platform selection](media/launch-your-game-game-studio-profiles.webp)
 

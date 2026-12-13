@@ -4,33 +4,31 @@
 
 To develop projects with Stride, you need:
 
-| Requirement     | Specifications 
-|-----------------|----------------
-| Hard drive space | 5GB
-| Operating system | Windows 10, 11 <small class="text-secondary">[see (1)]</small>
-| CPU | x64
-| GPU | Direct3D 10+ compatible GPU
-| RAM | 4GB (minimum), 8GB (recommended) <small class="text-secondary">[see (2)]</small>
-| .NET SDK | 8+ <small class="text-secondary">[see (3)]</small> |
+| Requirement | Specifications |
+| :-- | :-- |
+| Hard drive space | 5GB |
+| Operating system | Windows 10/11, Linux or macOS |
+| CPU | x64 |
+| GPU | Direct3D 10+ compatible GPU |
+| RAM | 4GB (minimum), 8GB (recommended)<sup>1</sup> |
+| .NET SDK | 8+<sup>2</sup> |
 
-(1) Earlier versions of Windows _may_ work, but are untested.
-
-(2) RAM requirements vary depending on your project:
+<sup>1</sup> RAM requirements vary depending on your project:
 * Developing simple 2D applications doesn't require much RAM.
 * Developing 3D games with lots of assets requires larger amounts of RAM.
  
-(3) .NET SDK is being downloaded with the Stride installer.
+<sup>2</sup> .NET SDK is automatically downloaded with the Stride installer.
 
 ## Mobile development requirements 
 
 To develop for mobile platforms, you also need:
 
-| Platform | Requirements
-|----------|-------
-| Android  | Xamarin <small class="text-secondary">[see (4)]</small>
-| iOS      | Mac computer, Xamarin <small class="text-secondary">[see (4)]</small>
+| Platform | Requirements |
+| :-- | :-- |
+| Android | Xamarin<sup>3</sup> |
+| iOS | Mac computer, Xamarin<sup>3</sup> |
 
-(4) Xamarin is included with Visual Studio installations. For instructions on installing Xamarin with Visual Studio, see [this MSDN page](https://docs.microsoft.com/en-us/visualstudio/cross-platform/setup-and-install).
+<sup>3</sup> Xamarin is included with Visual Studio installations. For instructions on installing Xamarin with Visual Studio, see [this MSDN page](https://docs.microsoft.com/en-us/visualstudio/cross-platform/setup-and-install).
 
 ## Running Stride games
 

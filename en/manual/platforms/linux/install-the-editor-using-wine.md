@@ -1,11 +1,11 @@
-# Install the editor using Wine
+# Install the WPF editor using Wine
 
 <span class="badge text-bg-primary">Intermediate</span>
 
-Even though you can compile and run Stride games on Linux, the editor remains Windows-exclusive, due to using WPF as its UI framework. However, starting with version `4.4.0-beta5`, it is now possible to use the editor on Linux using a compatibility layer, such as Proton.
-
 > [!NOTE]
-> The editor is being rewritten to be cross-platform.
+> Starting with version 4.5, **the Stride editor is now available on Linux.** Check out the [installation guide](../../install-and-update/install-stride.md) for instructions on how to develop games with Stride on Linux.
+
+This guide is for people who want to use the old WPF version of the editor on Linux via Proton. These steps only work for version `4.4.0-beta5` and later.
 
 > [!WARNING]
 > Running **Game Studio** through a compatibility layer is **not supported!** Expect to run into issues along the way.
@@ -15,7 +15,6 @@ Even though you can compile and run Stride games on Linux, the editor remains Wi
 * You may experience **graphical glitches** in the editor.
 * An **update** to the engine **may break your setup**.
 * **Building from the editor doesn't work.** You will have to test your game by building it natively.
-* The command `stride studio` won't be able to open the editor.
 
 ## Preamble
 

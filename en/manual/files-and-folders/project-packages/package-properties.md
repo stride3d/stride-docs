@@ -2,20 +2,20 @@
 
 <span class="badge text-bg-primary">Advanced</span>
 
-Every project package contains it's own set of properties, that can be customized. They are split into two files `NameOfPackage.sdpkg` and `NameOfPackage.csproj`.
+Every **project package** contains it's own set of customizable **properties**. They are split into two files `NameOfPackage.sdpkg` and `NameOfPackage.csproj`.
 
 ## Editing properties in Game Studio
 
-Game Studio allows you to modify some properties of project packages, but for more advanced features, you will have to manually edit their files.
+Game Studio allows you to modify *some* properties of project packages, but **for more advanced features, you will have to manually edit their files.**
 
 ![](media/project-package-properties.webp)
 
 | Property | Description |
 | :-- | :-- |
-| Graphics API | The graphics API the game is built and run with. Default uses the platform default. |
+| Graphics API | The graphics API the game is built and run with. |
 | Contains asset types | Whether this project's assembly defines types used in assets (scripts, components, custom asset types), so the editor and asset compiler load it and packing declares it to consumers. Unset, libraries are loaded and other projects are not, so a game whose scripts are in its executable project sets it to true. |
 | Effect Compiler | Indicates whether effect compile should be allowed, and if yes, should it be done locally (if possible) or remotely. |
-| Record used effects | Indicates whether effect compile (local or remote) should be recorded and sent to effect compile server for GameStudio notification. |
+| Record used effects | Indicates whether effect compile (local or remote) should be recorded and sent to the effect compile server. |
 
 > [!NOTE]
 > Depending on the type of project package, different properties will be displayed
@@ -47,7 +47,6 @@ Meta:
     Dependencies: null
 AssetFolders:
     - Path: !dir Assets
-    - Path: !dir Effects
 ResourceFolders:
     - !dir Resources
 OutputGroupDirectories: {}
