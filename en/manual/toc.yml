@@ -85,6 +85,19 @@ items:
         href: assets/asset-compilation.md
       - name: Asset bundles
         href: assets/asset-bundles.md
+      - name: Custom assets
+        href: assets/custom-assets/index.md
+        items:
+          - name: What makes up custom assets
+            href: assets/custom-assets/what-makes-up-custom-assets/index.md
+            items:
+              - name: Run-time definition
+                href: assets/custom-assets/what-makes-up-custom-assets/run-time-definition.md
+              - name: Design-time definition
+                href: assets/custom-assets/what-makes-up-custom-assets/design-time-definition.md
+              - name: Asset compiler
+                href: assets/custom-assets/what-makes-up-custom-assets/asset-compiler.md
+
 
   - name: Audio
     href: audio/index.md
