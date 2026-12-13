@@ -38,11 +38,11 @@ dotnet add NameOfGame.Game reference PackageNameHere
 
 ## Using your new project package
 
-By default, newly created project packages are added as a dependency of `NameOfGame.Game`. A package that isn't referenced by anything is ignored by compiler, making all code and assets in it inaccessible in the built game.
+By default, newly created project packages are added as a dependency of `NameOfGame.Game`. **A package that isn't referenced by anything is ignored by compiler,** making all of its code and assets inaccessible in the built game.
 
 ![](media/project-package-unreferenced.webp)
 
-For more information about how to remove or add references to a package, see [Dependencies](dependencies.md).
+For more information about how to **remove or add references to a package**, see [Dependencies](dependencies.md).
 
 ## See also
 
