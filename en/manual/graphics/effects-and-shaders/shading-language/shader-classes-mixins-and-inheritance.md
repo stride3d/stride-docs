@@ -142,6 +142,50 @@ shader MixBA : BaseInterface, BaseShader, ShaderA, ShaderB
 };
 ```
 
+## A method that two inherited shaders declare
+
+A method belongs to the shader that first declares it. When a shader inherits two shaders that don't inherit from each other, and both declare a method with the same name and parameters, the shader has two methods, not one. Each method has its own overrides, and the last override of each one runs.
+
+An override then names the shader whose method it replaces, and so does a call:
+
+```cs
+shader FirstBase
+{
+    float Compute() { return 1.0f; }
+};
+
+shader SecondBase
+{
+    float Compute() { return 2.0f; }
+};
+
+shader TwoBases : FirstBase, SecondBase
+{
+    // Replaces the method of FirstBase only
+    override float FirstBase.Compute()
+    {
+        // Calls the method of FirstBase
+        return base.Compute() + 10.0f;
+    }
+
+    float Sum()
+    {
+        return FirstBase.Compute() + SecondBase.Compute();
+    }
+};
+```
+
+- In `TwoBases`, `override float Compute()` is error [SDSL0196](../../../../diagnostics/SDSL0196.md), and a call written `Compute()` or `this.Compute()` is error [SDSL0197](../../../../diagnostics/SDSL0197.md). A shader that inherits `TwoBases` names the base the same way.
+- To replace both methods, write one override for each: `override float FirstBase.Compute()` and `override float SecondBase.Compute()`.
+- `FirstBase.Compute()` is not a [static call](#static-calls): it runs the last override of the method of `FirstBase` in the effect.
+- Two instances of a generic shader with different generic arguments, such as `Base<1>` and `Base<2>`, are two shaders too. Name the instance: `override float Base<1>.Compute()`, or `Base<T1>.Compute()` with a generic parameter of the shader.
+- When one of the two shaders overrides the method of the other, there is only one method, and `override float Compute()` is enough.
+
+A method declared as `FirstBase.Compute()` must be an `override`, and `FirstBase` must be a shader that the shader inherits and that has the method ([SDSL0199](../../../../diagnostics/SDSL0199.md)). A call `FirstBase.Compute()` is an error when the shader also has a member named `FirstBase` ([SDSL0198](../../../../diagnostics/SDSL0198.md)).
+
+> [!NOTE]
+> Before Stride 4.5, `override float Compute()` compiled in `TwoBases`. To upgrade such a shader, see [Upgrade to Stride 4.5](../../../../upgrade/4.5.md#sdsl0196-and-sdsl0197-a-method-that-two-inherited-shaders-declare).
+
 ## Static calls
 
 You can also use a variable or call a method from a shader without having to inherit from it. To do this, use `<shader_name>.<variable or method_name>`. It behaves the same way as a static call. 
