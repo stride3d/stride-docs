@@ -118,6 +118,27 @@ h3:has(> .step-id) {
     color: var(--bs-secondary-color);
 }
 
+/* The versions that changed a section of the upgrade guide or a highlight of the release notes (see conceptual.extension.js), and the release the reader upgrades from (see addUpgradeVersions of main.js) */
+.since-version {
+    margin-top: -0.4rem;
+    font-size: 1.1rem;
+    color: var(--bs-secondary-color);
+}
+
+.upgrade-from {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-left: 3px solid var(--bs-primary);
+    background-color: var(--bs-tertiary-bg);
+
+    > select {
+        width: auto;
+    }
+}
+
 /* +/- bullet points */
 li:has(.positive)::marker {
     content: '＋ ';

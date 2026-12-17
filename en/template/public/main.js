@@ -295,6 +295,95 @@ const app = {
         document.addEventListener('click', updateLink, true);
         document.addEventListener('auxclick', updateLink, true);
     },
+    /**
+     * A page of the upgrade guide (/en/upgrade/X.Y.html): the reader picks the version they upgrade from, which hides the sections
+     * that this version already has. An upgrade step's version is in its ID; another section's versions are in its first
+     * paragraph, "Since Stride 4.5.3, changed in 4.5.11" (see conceptual.extension.js). A section without a version always shows.
+     */
+    addUpgradeVersions: function () {
+        const marker = /\/upgrade\//.test(window.location.pathname) && document.querySelector('article .step-id, article > .since-version');
+        const article = marker && marker.closest('article');
+        if (!article) return;
+
+        const compare = (a, b) => {
+            const x = a.split('.').map(Number), y = b.split('.').map(Number);
+            for (let i = 0; i < Math.max(x.length, y.length); i++) {
+                if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0);
+            }
+            return 0;
+        };
+        const level = element => /^H[1-6]$/.test(element.tagName) ? Number(element.tagName[1]) : 0;
+
+        // A section is a ### or #### heading and what follows it up to a heading of its level or above. A ### with #### under it
+        // is an area: it shows while one of its sections does.
+        const sections = [...article.querySelectorAll(':scope > h3, :scope > h4')].map(heading => {
+            const content = [];
+            for (let e = heading.nextElementSibling; e && !(level(e) && level(e) <= level(heading)); e = e.nextElementSibling) {
+                content.push(e);
+            }
+            const section = { heading, content, versions: [], isArea: content.some(e => e.tagName === 'H4') };
+            const stepId = heading.querySelector('.step-id');
+            if (stepId) {
+                const match = stepId.textContent.match(/-(\d+\.\d+\.\d+)-/);
+                if (match) section.versions = [match[1]];
+            } else if (content.length && content[0].classList.contains('since-version')) {
+                section.versions = content[0].textContent.match(/\d+\.\d+\.\d+/g);
+            }
+            return section;
+        });
+        const versions = [...new Set(sections.flatMap(section => section.versions))].sort(compare);
+        if (!versions.length) return;
+
+        const storageKey = `stride-docs-upgrade-from-${window.location.pathname}`;
+        const picker = document.createElement('p');
+        picker.className = 'upgrade-from';
+        const select = document.createElement('select');
+        select.className = 'form-select form-select-sm';
+        select.add(new Option(`a version older than ${versions[0]}`, ''));
+        for (const version of versions) select.add(new Option(`Stride ${version}`, version));
+        const status = document.createElement('span');
+        picker.append('I upgrade from ', select, status);
+        (article.querySelector(':scope > h2') || marker).before(picker);
+
+        const apply = () => {
+            const from = select.value;
+            const hidden = new Set(sections.filter(section =>
+                from && section.versions.length && section.versions.every(version => compare(version, from) <= 0)));
+            for (const area of sections.filter(section => section.isArea)) {
+                const inArea = sections.filter(section => !section.isArea && area.content.includes(section.heading));
+                if (inArea.length && inArea.every(section => hidden.has(section))) hidden.add(area);
+            }
+            for (const section of sections) {
+                for (const element of [section.heading, ...section.content]) element.hidden = false;
+            }
+            for (const section of hidden) {
+                for (const element of [section.heading, ...section.content]) element.hidden = true;
+            }
+            const count = [...hidden].filter(section => !section.isArea).length;
+            status.textContent = count ? ` (${count} section${count > 1 ? 's' : ''} that Stride ${from} already has hidden)` : '';
+            try {
+                if (from) localStorage.setItem(storageKey, from); else localStorage.removeItem(storageKey);
+            } catch { }
+        };
+        // A link to a section that the choice hides shows the whole page again
+        const showTarget = () => {
+            const target = window.location.hash && document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+            if (target && target.hidden) {
+                select.value = '';
+                apply();
+                target.scrollIntoView();
+            }
+        };
+
+        try {
+            const stored = localStorage.getItem(storageKey);
+            if (stored && versions.includes(stored)) select.value = stored;
+        } catch { }
+        select.addEventListener('change', apply);
+        window.addEventListener('hashchange', showTarget);
+        apply();
+        showTarget();
+    },
     start: function () {
 
         // i.e. /en/contributors/index.html, as opposed to /4.4/en/manual/index.html
@@ -302,6 +391,7 @@ const app = {
         if (isUnversioned) {
             // These pages have no version, and only exist in English
             this.keepReaderVersion();
+            this.addUpgradeVersions();
             return;
         }
 

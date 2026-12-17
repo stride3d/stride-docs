@@ -8,7 +8,7 @@ Before starting, create the `master-4.1` branch from `master`: it keeps the docu
 1. Create `release-notes\4.2.md` with the release notes for version `4.2`
    - Use [GitHub Release](https://github.com/stride3d/stride/releases) to generate a list of **What's Changed**, once the new tag is added, following the TeamCity build
    - Release notes of previous versions stay where they are, `4.1.md` doesn't need any change
-   - Patch releases (`4.2.1`, ...) get a line in the changelog at the top of `4.2.md`, and their notable changes go in the existing highlight or category they fit, or in a new highlight when they would have been one in `4.2.0`
+   - Patch releases (`4.2.1`, ...) get a line in the changelog at the top of `4.2.md`, and their notable changes go in the existing highlight or category they fit, or in a new highlight when they would have been one in `4.2.0`. A new highlight starts, under its title, with the line `Since Stride 4.2.1`: the docs show it in gray, and the GitHub release of `4.2.1` opens with the highlights that name it
    - The release notes of all versions aren't versioned: they're built and deployed from `master` only (see `unversioned` in `versions.json`), so fixes to the release notes of older versions are made on `master` only
    - While `4.2` is in development, `4.2.md` starts with an **Under construction** notice. Remove it before `4.2.0`, whose GitHub release starts with these notes
    - `index.md` redirects `/en/release-notes/` to the release notes shown by default: change its `redirect_url` from `4.1.html` to `4.2.html` once the notes of `4.2` are ready to be shown
