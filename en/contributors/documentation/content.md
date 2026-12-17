@@ -69,6 +69,8 @@ You can observe that existing folders might have a `media` folder. This folder c
 
 Use a pair of light and dark images only when it can't be avoided, when a single image can't work in both themes. An image made for the light or the dark theme comes in a pair, shown only in its theme: name the files `*.light.webp` and `*.dark.webp`, and add GitHub's `#gh-light-mode-only` or `#gh-dark-mode-only` fragment so that GitHub picks the right one too, i.e. `![Compile time](media/compile-time.dark.webp#gh-dark-mode-only)`.
 
+An image is as wide as the page at most. To show one smaller, such as a diagram that would be too tall at the page's width, use an `<img>` tag with a `width`, which GitHub keeps too, i.e. `<img src="media/plugins.dark.webp#gh-dark-mode-only" width="640" alt="Plugins">`.
+
 ## Tutorial
 
 These pages contain tutorials on how to use Stride, an open-source C# game engine.
