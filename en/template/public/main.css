@@ -150,3 +150,29 @@ li:has(.negative)::marker {
     content: '－ ';
     color: var(--bs-danger);
 }
+
+/* Images that open at full size (main.js, addImageViewer) */
+article img.zoomable {
+    cursor: zoom-in;
+}
+
+/* The alt text of the image open in PhotoSwipe */
+.pswp__caption {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: min(900px, calc(100% - 24px));
+    padding: 6px 14px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.65);
+    color: #fff;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    text-align: center;
+}
+
+.pswp__caption:empty {
+    display: none;
+}

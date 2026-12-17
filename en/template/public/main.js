@@ -384,7 +384,114 @@ const app = {
         apply();
         showTarget();
     },
+    // An image opens at full size in PhotoSwipe, with the page's other images before and after it, instead of
+    // in the new tab of the link to its file that docfx wraps it in. An image without that link opens only
+    // when the page shows it smaller than its file. An image in a link to anything else keeps its link, and a
+    // hidden one (the image of the other theme, or of a section the reader hid) is out of the gallery.
+    addImageViewer: function () {
+        const article = document.querySelector('article');
+        if (!article) {
+            return;
+        }
+
+        const withoutFragment = url => url.split('#')[0];
+        const isZoomable = img => {
+            if (img.clientWidth === 0 || img.naturalWidth === 0) {
+                return false;
+            }
+            const link = img.closest('a');
+            if (link) {
+                return withoutFragment(link.href) === withoutFragment(img.src);
+            }
+            return img.naturalWidth > img.clientWidth + 1;
+        };
+        const update = img => {
+            const zoomable = isZoomable(img);
+            img.classList.toggle('zoomable', zoomable);
+            // Without a link, the image itself takes the focus
+            if (zoomable && !img.closest('a')) {
+                img.tabIndex = 0;
+            } else {
+                img.removeAttribute('tabindex');
+            }
+        };
+
+        // The size of an image changes when it loads, when the window or the theme changes, and when its section shows
+        const resizeObserver = new ResizeObserver(entries => entries.forEach(entry => update(entry.target)));
+        article.querySelectorAll('img').forEach(img => {
+            resizeObserver.observe(img);
+            img.addEventListener('load', () => update(img));
+        });
+        // and docfx wraps it in a link to its file after the page starts
+        new MutationObserver(() => article.querySelectorAll('img').forEach(update)).observe(article, { childList: true, subtree: true });
+
+        let lightbox;
+        const open = async img => {
+            const images = [...article.querySelectorAll('img')].filter(isZoomable);
+            const index = images.indexOf(img);
+            if (index < 0) {
+                return;
+            }
+
+            if (!lightbox) {
+                const stylesheet = document.createElement('link');
+                stylesheet.rel = 'stylesheet';
+                stylesheet.href = new URL('./photoswipe/photoswipe.css', import.meta.url).href;
+                document.head.appendChild(stylesheet);
+
+                const { default: PhotoSwipeLightbox } = await import('./photoswipe/photoswipe-lightbox.esm.min.js');
+                lightbox = new PhotoSwipeLightbox({
+                    pswpModule: () => import('./photoswipe/photoswipe.esm.min.js'),
+                    bgOpacity: 0.9,
+                    // Room under the image for its caption, except on a phone
+                    paddingFn: viewport => ({ top: 0, bottom: viewport.x < 600 ? 0 : 64, left: 0, right: 0 })
+                });
+                // The image's alt text is its caption
+                lightbox.on('uiRegister', () => {
+                    lightbox.pswp.ui.registerElement({
+                        name: 'caption',
+                        order: 9,
+                        isButton: false,
+                        appendTo: 'root',
+                        onInit: (element, pswp) => {
+                            pswp.on('change', () => {
+                                element.textContent = pswp.currSlide.data.alt || '';
+                            });
+                        }
+                    });
+                });
+                lightbox.init();
+            }
+
+            lightbox.loadAndOpen(index, images.map(image => ({
+                src: image.currentSrc || image.src,
+                msrc: image.currentSrc || image.src,
+                width: image.naturalWidth,
+                height: image.naturalHeight,
+                alt: image.alt,
+                element: image
+            })));
+        };
+
+        // A click on the image, or Enter on its link
+        article.addEventListener('click', e => {
+            const img = e.target.closest('img') || e.target.closest('a')?.querySelector(':scope > img');
+            if (img && isZoomable(img)) {
+                e.preventDefault();
+                open(img);
+            }
+        });
+        article.addEventListener('keydown', e => {
+            const img = e.target.closest('img');
+            if (img && isZoomable(img) && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                open(img);
+            }
+        });
+    },
     start: function () {
+
+        this.addImageViewer();
 
         // i.e. /en/contributors/index.html, as opposed to /4.4/en/manual/index.html
         const isUnversioned = /^[a-z]{2}$/.test(window.location.pathname.split('/')[1]);
