@@ -45,10 +45,14 @@ If you want to animate bones/joints, the animation needs a skeleton.
 
 Skeletons are made of bones that form a hierarchy. When parent bones change their position, they also affect the positions of child bones. For example, a hand bone might have five child bones (the fingers and thumb); when the hand moves up and down, the fingers and thumb move with it.
 
-Make sure you reference the same skeleton used by the model you want to animate. If there are missing bones or other differences between the bone/joint hierarchy of the skeleton in your animation file and the target skeleton, Stride retargets the animation as closely as possible.
+Make sure you reference the same skeleton used by the model you want to animate. The animation drives the nodes of this skeleton that have the same names as the nodes of the animation file; the other nodes keep their rest pose.
 
 > [!NOTE]
 > There's currently no way to visualize skeletons in Game Studio.
+
+## Source skeleton
+
+The skeleton the animation file was made for, when it was made for another humanoid skeleton than **Skeleton**, such as a Mixamo character. The asset compiler then retargets the animation onto **Skeleton** through the humanoid bones of both skeletons. For more information, see [Animation retargeting](animation-retargeting.md).
 
 ## Root motion
 
@@ -70,6 +74,7 @@ This is useful, for example, to animate entities that don't require skeletons, s
 * [Preview animations](preview-animations.md)
 * [Animation scripts](animation-scripts.md)
 * [Additive animation](additive-animation.md)
+* [Animation retargeting](animation-retargeting.md)
 * [Procedural animation](procedural-animation.md)
 * [Custom blend trees](custom-blend-trees.md)
 * [Model node links](model-node-links.md)

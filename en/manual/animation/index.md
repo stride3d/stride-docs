@@ -54,6 +54,7 @@ The templates **First-person shooter**, **Third-person platformer** and **Top-do
 * [Preview animations](preview-animations.md)
 * [Animation scripts](animation-scripts.md)
 * [Morph targets](morph-targets.md)
+* [Animation retargeting](animation-retargeting.md)
 * [Additive animation](additive-animation.md)
 * [Procedural animation](procedural-animation.md)
 * [Custom blend trees](custom-blend-trees.md)
