@@ -87,6 +87,19 @@ items:
         href: assets/asset-compilation.md
       - name: Asset bundles
         href: assets/asset-bundles.md
+      - name: Custom assets
+        href: assets/custom-assets/index.md
+        items:
+          - name: What makes up custom assets
+            href: assets/custom-assets/what-makes-up-custom-assets/index.md
+            items:
+              - name: Run-time definition
+                href: assets/custom-assets/what-makes-up-custom-assets/run-time-definition.md
+              - name: Design-time definition
+                href: assets/custom-assets/what-makes-up-custom-assets/design-time-definition.md
+              - name: Asset compiler
+                href: assets/custom-assets/what-makes-up-custom-assets/asset-compiler.md
+
 
   - name: Audio
     href: audio/index.md
@@ -535,6 +548,15 @@ items:
             href: files-and-folders/external-packages/using-nuget-packages.md
           - name: Publish a NuGet package
             href: files-and-folders/external-packages/publish-a-nuget-package.md
+      - name: Plugins
+        href: files-and-folders/plugins/index.md
+        items:
+          - name: Add plugins to your project
+            href: files-and-folders/plugins/add-plugins-to-your-project.md
+          - name: Creating a plugin
+            href: files-and-folders/plugins/creating-a-plugin.md
+          - name: Plugin package properties
+            href: files-and-folders/plugins/plugin-package-properties.md
       - name: Version control
         href: files-and-folders/version-control.md
       - name: Cached files
