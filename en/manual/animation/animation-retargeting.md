@@ -36,7 +36,7 @@ The asset compiler then moves each humanoid bone of the target the way the match
 2. In the **Asset view**, select the Skeleton asset.
 3. In the **Property grid**, next to **Humanoid Bones**, click **Auto-map**.
 
-<img src="media/animation-retargeting-humanoid-bones.webp" width="520" alt="The Property grid of the mannequin skeleton: the Humanoid Bones list with its Auto-map button, and Unmapped required bones, which says None.">
+<img src="media/animation-retargeting-humanoid-bones.webp" width="520" alt="The Property grid of the mannequin skeleton: the Humanoid Bones list with its Auto-map and Clear buttons, where each row shows a humanoid bone and the node it maps, such as Head and CATRigHead.">
 
 **Auto-map** recognizes the bone names of these tools:
 
@@ -46,11 +46,11 @@ The asset compiler then moves each humanoid bone of the target the way the match
 * SMPL
 * VRM
 
-Auto-map keeps the bones you already mapped, and only adds the ones it finds. It also sets the mapped nodes as preserved: a node that isn't preserved is merged into its parent when the skeleton is built, so it can't be animated.
+Auto-map keeps the bones you already mapped, and only adds the ones it finds. It also sets the mapped nodes as preserved: a node that isn't preserved is merged into its parent when the skeleton is built, so it can't be animated. **Clear**, next to **Auto-map**, removes all the humanoid bones of the list, for example to map them again from the start.
 
-Under the list, **Unmapped required bones** lists the bones that the skeleton must map and doesn't, or says **None**. The required bones are the hips, spine and head, and the upper arm, lower arm, hand, upper leg, lower leg and foot of each side.
+Each row of the list shows a humanoid bone, and on its right the node that it maps. Under the list, **Unmapped required bones** lists the bones that the skeleton must map and doesn't, or says **None**. The required bones are the hips, spine and head, and the upper arm, lower arm, hand, upper leg, lower leg and foot of each side.
 
-If your rig uses other names, or Auto-map misses a bone, add the bone to the list yourself: click **+** next to **Humanoid Bones**, expand the new entry, choose the humanoid bone in **Bone**, and type the name of its node in **Node Name**, which suggests the nodes of the skeleton. Left and right are the sides of the character, not of the screen. Then make sure the node is checked in the **Nodes** list of the skeleton, so that it's preserved.
+If your rig uses other names, or Auto-map misses a bone, add the bone to the list yourself: click **+** next to **Humanoid Bones**, expand the new row and choose its humanoid bone in **Bone**, then choose its node in the box on the right of the row, which suggests the nodes of the skeleton. Left and right are the sides of the character, not of the screen. Then make sure the node is checked in the **Nodes** list of the skeleton, so that it's preserved.
 
 > [!TIP]
 > The skeleton of the mannequin of the **Animated models** asset pack (`mannequinModel Skeleton`) already maps its humanoid bones, so a Mixamo animation plays on the mannequin without other setup.
