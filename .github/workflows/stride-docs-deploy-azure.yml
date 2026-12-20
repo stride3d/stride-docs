@@ -453,10 +453,23 @@ jobs:
         curl -s "$SITE_URL/en/contributors/missing-page.html" | grep -q '"/en/public/' || { echo "::error::/en/ doesn't serve its own 404 page"; failed=1; }
         exit $failed
 
+    # A tag per slot and section, on the commit that the checks above found deployed: deployed/production/4.4,
+    # deployed/production/unversioned, deployed/production/root, deployed/staging/4.4...
+    # git log deployed/production/4.4..master lists what the next deploy brings
+    - name: Move the tags of the deployed sections
+      shell: bash
+      working-directory: ${{ env.DOCS_PATH }}
+      run: |
+        for section in ${{ steps.content.outputs.version }} ${{ steps.content.outputs.unversioned == 'true' && 'unversioned' || '' }} ${{ (env.SECTIONS == 'root' || env.SECTIONS == 'all') && 'root' || '' }}; do
+          git push --force origin "$GITHUB_SHA:refs/tags/deployed/$SLOT/$section"
+          echo "deployed/$SLOT/$section: $GITHUB_SHA"
+        done
+
+    # --target: a draft has no tag yet, and publishing it would otherwise tag the head of master at that time
     - name: Create GitHub Release
       if: env.SLOT == 'production' && env.SECTIONS != 'root'
       run: |
-        gh release create ${{ env.VERSION }} --title "v${{ env.VERSION }}" --notes "Documentation deployed from ${{ github.ref_name }}: ${{ steps.content.outputs.summary }}" --draft
+        gh release create ${{ env.VERSION }} --target ${{ github.sha }} --title "v${{ env.VERSION }}" --notes "Documentation deployed from ${{ github.ref_name }}: ${{ steps.content.outputs.summary }}" --draft
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       working-directory: ${{ env.DOCS_PATH }}

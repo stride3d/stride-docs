@@ -157,7 +157,8 @@ A run of `all` or `versioned` from `master-4.3` deploys only the version: the un
 1. Deploys the search index of each folder it didn't build, without `clean` (see [Search index](#search-index) below)
 1. Checks, on the Azure Web App itself, that `build.json` of each deployed folder has the commit just built, and that each search index deployed alone is the one just merged
 1. Deploys the root files and checks them (see [Root files](#root-files) below). They come last, so that their redirects only point to pages already deployed
-1. For production, except `root`, creates a **draft** GitHub Release tagged `2.0.0.<run number>`, which is why this workflow requests `contents: write` permission
+1. Moves the tag of each deployed section to the commit just built: `deployed/production/4.4`, `deployed/production/unversioned` and `deployed/production/root`, or `deployed/staging/...` for staging. `git log deployed/production/4.4..master` lists what the next deploy of 4.4 brings. A plain `git fetch` doesn't move a tag you already have: update them with `git fetch --tags --force`
+1. For production, except `root`, creates a **draft** GitHub Release `2.0.0.<run number>` on the commit just built, so that publishing it tags that commit. The release and the tags are why this workflow requests `contents: write` permission
 1. For production, purges the Azure Front Door cache of what it deployed: the version folder (i.e. `/4.4/*`), `/latest/*` when it's the latest version, `/en/*`, and each search index deployed alone. With the root files, it purges everything: `web.config` changes the redirects of every version and what `/latest/` serves
 
 The whole deploy is one job, so a production deploy waits for one approval, and no other run deploys to the slot between the documentation and the root files.
