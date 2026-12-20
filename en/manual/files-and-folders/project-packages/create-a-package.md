@@ -28,7 +28,7 @@ You can also create a library by using [Stride CLI](../../get-started/stride-cli
 
 ```bash
 stride new library --version YourProjectVersionHere --name PackageNameHere --output . --force
-dotnet add NameOfGame.Game reference PackageNameHere
+dotnet sln add PackageNameHere
 ```
 
 > [!WARNING]
@@ -38,11 +38,13 @@ dotnet add NameOfGame.Game reference PackageNameHere
 
 ## Using your new project package
 
-By default, newly created project packages are added as a dependency of `NameOfGame.Game`. **A package that isn't referenced by anything is ignored by compiler,** making all of its code and assets inaccessible in the built game.
+By default, all code and assets in a newly created project package won't be accessible from any other package, due to not being referenced.
 
 ![](media/project-package-unreferenced.webp)
 
-For more information about how to **remove or add references to a package**, see [Dependencies](dependencies.md).
+To change that, you'll have to add it as a dependency to the package(s) that you want to use it.
+
+For more information, see [Dependencies](dependencies.md).
 
 ## See also
 
