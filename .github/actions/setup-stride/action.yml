@@ -29,6 +29,10 @@ inputs:
     description: 'Site the documentation is deployed to, whose search indexes give the half that is not built (see Merge-SearchIndex of BuildDocs.ps1)'
     required: false
     default: ''
+  version:
+    description: 'Version to build (default: the highest of versions.json), i.e. an older version whose pages Copy-VersionContent.ps1 copied'
+    required: false
+    default: ''
 
 runs:
   using: "composite"
@@ -73,14 +77,24 @@ runs:
       echo "Stride branch: $branch"
       echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
+  # The API needs the sources. Without it (archived metadata or none), the build only reads docs/ (upgrade guide, diagnostics,
+  # architecture pages) and the code samples that the tutorials include (samples/Tutorials)
   - name: Checkout Stride (note the LFS)
     uses: actions/checkout@v6
     with:
       repository: stride3d/stride
       token: ${{ inputs.github-token }}
       path: stride
-      lfs: true
+      lfs: ${{ inputs.archived-api != 'true' && inputs.skip-api-building != 'true' }}
+      sparse-checkout: ${{ (inputs.archived-api == 'true' || inputs.skip-api-building == 'true') && format('docs{0}samples/Tutorials', fromJSON('"\n"')) || '' }}
       ref: ${{ steps.stride-branch.outputs.branch }}
+
+  # The images of docs/ only: the LFS of the checkout above would fetch those of the whole repository
+  - name: Pull the LFS files of the Stride docs
+    if: inputs.archived-api == 'true' || inputs.skip-api-building == 'true'
+    run: git lfs pull --include "docs/**"
+    working-directory: stride
+    shell: pwsh
 
   # - name: Install MSVC ARM64/ARM64EC build tools - Temporary
   #   run: |
@@ -138,6 +152,10 @@ runs:
 
       if ('${{ inputs.search-index-site }}') {
         $arguments += '-SearchIndexSite', '${{ inputs.search-index-site }}'
+      }
+
+      if ('${{ inputs.version }}') {
+        $arguments += '-Version', '${{ inputs.version }}'
       }
 
       ./build-all.bat @arguments

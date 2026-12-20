@@ -1,0 +1,287 @@
+# Builds the older documentation versions with master's template, scripts and docfx, and deploys them to their folders (i.e. 4.2/).
+# The pages of each version come from its branch (master-4.2, see Copy-VersionContent.ps1), its API from the archive of its metadata
+# (api-metadata release, see Save-ApiMetadata.ps1): a change of the template reaches every version without compiling old Stride sources.
+# Run it from master after a change of the template, or after a fix of the pages of an older version on its branch.
+# The version that master documents (the highest of versions.json) is deployed by Deploy Stride Docs to Azure Web App.
+name: Rebuild the older documentation versions 🔁
+
+env:
+  DOCS_PATH: stride-docs
+  SLOT: ${{ inputs.slot }}
+  # The Azure Web App itself, not the CDN of doc.stride3d.net: the search indexes are merged with what it serves,
+  # and the deploy is checked there
+  SITE_URL: https://stride-doc${{ inputs.slot != 'production' && '-staging' || '' }}.azurewebsites.net
+
+on:
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: 'Versions to rebuild, separated by spaces (default: every version of versions.json but the highest, which master documents)'
+        required: false
+        default: ''
+        type: string
+      slot:
+        description: Azure slot to deploy to
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+          - production
+      skipPdfBuilding:
+        description: Skip PDF building (staging only, production always builds it)
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: write  # required to move the deployed/<slot>/<version> tags
+  id-token: write  # required to sign in to Azure (purge of the Azure Front Door cache)
+
+# A newer run to the same slot replaces the older one, also while it waits for approval
+concurrency:
+  group: rebuild-versions-${{ inputs.slot }}
+  cancel-in-progress: true
+
+jobs:
+  versions:
+    if: github.repository == 'stride3d/stride-docs'
+    runs-on: ubuntu-latest
+    outputs:
+      versions: ${{ steps.list.outputs.versions }}
+    steps:
+    - name: Check the branch
+      if: github.ref_name != 'master'
+      shell: bash
+      run: |
+        echo "::error::The template and scripts of every version are master's: run this workflow from master."
+        exit 1
+
+    - name: Checkout Stride Docs
+      uses: actions/checkout@v6
+      with:
+        sparse-checkout: versions.json
+        sparse-checkout-cone-mode: false
+
+    - name: List the versions
+      id: list
+      shell: bash
+      env:
+        VERSIONS: ${{ inputs.versions }}
+      run: |
+        highest=$(jq -r '[.docs[].url] | sort_by(split(".") | map(tonumber)) | last' versions.json)
+        versions=${VERSIONS:-$(jq -r --arg highest "$highest" '[.docs[].url | select(. != $highest)] | join(" ")' versions.json)}
+        for version in $versions; do
+          if ! jq -e --arg v "$version" 'any(.docs[]; .url == $v)' versions.json > /dev/null; then
+            echo "::error::$version isn't a version of versions.json"; exit 1
+          fi
+          if [ "$version" = "$highest" ]; then
+            echo "::error::$version is the version of master, deployed by Deploy Stride Docs to Azure Web App"; exit 1
+          fi
+          if ! git ls-remote --exit-code --heads origin "master-$version" > /dev/null; then
+            echo "::error::$version has no branch master-$version"; exit 1
+          fi
+        done
+        echo "Versions: $versions"
+        echo "versions=$(printf '%s\n' $versions | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: versions
+    runs-on: windows-2025-vs2026
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.versions.outputs.versions) }}
+    steps:
+    - name: Checkout Stride Docs
+      uses: actions/checkout@v6
+      with:
+        path: ${{ env.DOCS_PATH }}
+        lfs: true
+
+    - name: Checkout the pages of the version
+      uses: actions/checkout@v6
+      with:
+        ref: master-${{ matrix.version }}
+        path: content
+        lfs: true
+
+    - name: Copy the pages of the version
+      run: ./${{ env.DOCS_PATH }}/Copy-VersionContent.ps1 -ContentPath content
+      shell: pwsh
+
+    # The Stride branch of the version gives the code samples of its tutorials
+    - name: Run Global Setup
+      uses: ./stride-docs/.github/actions/setup-stride
+      with:
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        skip-pdf-building: ${{ inputs.slot != 'production' && inputs.skipPdfBuilding }}
+        archived-api: true
+        stride-branch: master-${{ matrix.version }}
+        sections: versioned
+        version: ${{ matrix.version }}
+        search-index-site: ${{ env.SITE_URL }}
+
+    # The version folder, the search indexes of other folders that the build merged (i.e. en/index.json when the version is the
+    # latest one, see Merge-SearchIndex of BuildDocs.ps1), and the report: pages and docfx warnings by kind
+    - name: Package the version
+      run: |
+        $site = "${{ env.DOCS_PATH }}/_site"
+        $version = '${{ matrix.version }}'
+        $out = New-Item -ItemType Directory -Force "${{ runner.temp }}/rebuild"
+        7z a -tzip -mx=1 -bso0 -bsp0 "$out/docs.zip" "./$site/$version/*"
+        Copy-Item "$site/$version/build.json" $out
+
+        $indexes = @(Get-ChildItem -Directory $site | Where-Object { $_.Name -ne $version } | ForEach-Object {
+          $index = if ($_.Name -eq 'en') { 'en/index.json' } else { "$($_.Name)/en/index.json" }
+          if (Test-Path "$site/$index") { $index }
+        })
+        if ($indexes) {
+          Push-Location $site
+          7z a -tzip -mx=1 -bso0 -bsp0 "$out/indexes.zip" @indexes
+          Pop-Location
+        }
+
+        $build = Get-Content "$out/build.json" -Raw | ConvertFrom-Json
+        $warnings = [ordered]@{}
+        Select-String -Path "${{ env.DOCS_PATH }}/build.log" -Pattern ': warning ([A-Za-z-]+)' | ForEach-Object { $_.Matches[0].Groups[1].Value } |
+          Group-Object | Sort-Object Name | ForEach-Object { $warnings[$_.Name] = $_.Count }
+        $report = [ordered]@{
+          version = $version
+          docs = $build.docs.commit
+          template = $build.template.commit
+          pages = @(Select-String -Path "$site/$version/en/sitemap.xml" -Pattern '<loc>' -AllMatches | ForEach-Object { $_.Matches }).Count
+          warnings = $warnings
+          indexes = $indexes
+        }
+        $report | ConvertTo-Json -Depth 5 | Set-Content "$out/report.json" -Encoding utf8NoBOM
+
+        @(
+          "### $version"
+          ""
+          "Pages of [``$($build.docs.commit.Substring(0, 7))``]($($build.docs.url)) of master-$version, template [``$($build.template.commit.Substring(0, 7))``]($($build.template.url)) of master: $($report.pages) pages"
+          ""
+          "| Warning | Count |"
+          "| --- | --- |"
+          $warnings.GetEnumerator() | ForEach-Object { "| $($_.Key) | $($_.Value) |" }
+        ) | Add-Content $env:GITHUB_STEP_SUMMARY
+      shell: pwsh
+
+    - name: Upload the version
+      uses: actions/upload-artifact@v4
+      with:
+        name: rebuild-${{ matrix.version }}
+        path: ${{ runner.temp }}/rebuild
+        retention-days: 30
+
+  deploy:
+    needs: [versions, build]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.versions.outputs.versions) }}
+    # One approval for every version of the run: the jobs wait on the same environment
+    environment:
+      name: ${{ inputs.slot == 'production' && 'Production' || 'Staging' }}
+      url: ${{ env.SITE_URL }}/${{ matrix.version }}/en/index.html
+    # The lock of Deploy Stride Docs to Azure Web App: one deploy at a time on a slot, the search indexes merge what's deployed there
+    concurrency:
+      group: azure-${{ inputs.slot }}
+      cancel-in-progress: false
+      queue: max
+    steps:
+    - name: Download the version
+      uses: actions/download-artifact@v4
+      with:
+        name: rebuild-${{ matrix.version }}
+        path: rebuild
+
+    - name: Deploy to Azure Web App
+      uses: azure/webapps-deploy@v3
+      with:
+        app-name: 'stride-doc'
+        slot-name: ${{ env.SLOT == 'production' && 'Production' || 'staging' }}
+        # Secret of the environment (Production or Staging), for its slot
+        publish-profile: ${{ secrets.AZURE_PUBLISH_PROFILE }}
+        package: rebuild/docs.zip
+        type: zip
+        # Only this version folder is replaced, files removed from the documentation are deleted from it
+        target-path: /home/site/wwwroot/${{ matrix.version }}
+        clean: true
+        restart: false
+
+    - name: Read the report
+      id: report
+      shell: bash
+      run: |
+        echo "indexes=$(jq -r '.indexes | join(" ")' rebuild/report.json)" >> "$GITHUB_OUTPUT"
+        echo "docs=$(jq -r .docs rebuild/report.json)" >> "$GITHUB_OUTPUT"
+
+    # Incremental deploy (clean: false): only these files are replaced, the rest of their folders is left untouched
+    - name: Deploy search indexes to Azure Web App
+      if: steps.report.outputs.indexes != ''
+      uses: azure/webapps-deploy@v3
+      with:
+        app-name: 'stride-doc'
+        slot-name: ${{ env.SLOT == 'production' && 'Production' || 'staging' }}
+        publish-profile: ${{ secrets.AZURE_PUBLISH_PROFILE }}
+        package: rebuild/indexes.zip
+        type: zip
+        target-path: /home/site/wwwroot
+        clean: false
+        restart: false
+
+    - name: Check the deployed files
+      shell: bash
+      run: |
+        # The deployed files can take a few seconds to show up
+        for attempt in 1 2 3 4 5 6; do
+          if curl -sf "$SITE_URL/${{ matrix.version }}/build.json" | cmp -s - rebuild/build.json; then
+            echo "$SITE_URL/${{ matrix.version }}/build.json: the one just built"
+            exit 0
+          fi
+          sleep 10
+        done
+        echo "::error::$SITE_URL/${{ matrix.version }}/build.json isn't the one just built"
+        exit 1
+
+    # The commit of the pages, as the deploy from master tags its own: git log deployed/production/4.2..master-4.2 lists what the next
+    # rebuild of 4.2 brings
+    - name: Move the tag of the version
+      shell: bash
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        TAG: deployed/${{ inputs.slot }}/${{ matrix.version }}
+        SHA: ${{ steps.report.outputs.docs }}
+      run: |
+        if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > /dev/null 2>&1; then
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" -f sha="$SHA" -F force=true > /dev/null
+        else
+          gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$SHA" > /dev/null
+        fi
+        echo "$TAG: $SHA"
+
+    # Azure Front Door caches doc.stride3d.net: without a purge, it serves the old pages until they expire
+    - name: Sign in to Azure
+      if: env.SLOT == 'production'
+      uses: azure/login@v2
+      with:
+        # Variables of the Production environment: the stride-frontdoor-purge managed identity, see deployment-azure.md
+        client-id: ${{ vars.AZURE_CLIENT_ID }}
+        tenant-id: ${{ vars.AZURE_TENANT_ID }}
+        subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+    - name: Purge the Azure Front Door cache
+      if: env.SLOT == 'production'
+      shell: bash
+      run: |
+        version="${{ matrix.version }}"
+        latest=$(curl -sf "$SITE_URL/versions.json" | jq -r .latest)
+        # /latest/ is a rewrite of web.config: Front Door caches its pages apart from the ones of the version folder
+        paths=("/$version/*")
+        if [ "$latest" = "$version" ]; then paths+=("/latest/*"); fi
+        for index in ${{ steps.report.outputs.indexes }}; do paths+=("/$index"); done
+        echo "Purging ${paths[*]}"
+        # Front Door takes a few minutes to apply it, no need to wait
+        az afd endpoint purge -g Stride3d --profile-name stride-frontdoor --endpoint-name stride-doc --content-paths "${paths[@]}" --no-wait

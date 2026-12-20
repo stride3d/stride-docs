@@ -53,8 +53,9 @@ param (
         param([string] $CommandName,[string] $ParameterName,[string] $WordToComplete,[System.Management.Automation.Language.CommandAst] $CommandAst,[System.Collections.IDictionary] $FakeBoundParameters)
         return (Get-Content $PSScriptRoot\versions.json -Raw -Encoding UTF8 | ConvertFrom-Json).docs | ForEach-Object { $_.url }
     })]
-    # The highest version of versions.json, which is the one this branch documents
-    $Version = $((Get-Content $PSScriptRoot\versions.json -Raw -Encoding UTF8 | ConvertFrom-Json).docs | ForEach-Object { $_.url } | Sort-Object { [version]$_ } -Descending | Select-Object -First 1),
+    # The highest version of versions.json, which is the one this branch documents. A string: -Version 4.10 passed by build-all.bat
+    # would otherwise be the number 4.1
+    [string]$Version = $((Get-Content $PSScriptRoot\versions.json -Raw -Encoding UTF8 | ConvertFrom-Json).docs | ForEach-Object { $_.url } | Sort-Object { [version]$_ } -Descending | Select-Object -First 1),
     [ValidateSet('All', 'Versioned', 'Unversioned')]
     [string]$Sections = 'All',
     [string]$SearchIndexSite,
