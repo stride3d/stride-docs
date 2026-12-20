@@ -2,7 +2,7 @@
 
 Assuming the transition is from version `4.1` to `4.2`, and that the Stride source code has been updated to the corresponding .NET version, follow these steps. Note that some steps can be executed at a later stage if needed.
 
-Before starting, create the `master-4.1` branch from `master`: it keeps the documentation of `4.1` deployable once `master` documents `4.2`.
+Before starting, create the `master-4.1` branch from `master`: it keeps the pages of `4.1` once `master` documents `4.2`. On it, delete `.github/workflows/stride-docs-deploy-azure.yml`: once `master` documents `4.2`, **Rebuild the older documentation versions** deploys `4.1` from `master`, with the template of `master` (see [Older versions](github-actions.md#older-versions)), and a deploy from `master-4.1` would bring back its template of that time.
 
 1. Update `manual\install-and-update\requirements.md` to reflect the new .NET version references
 1. Create `release-notes\4.2.md` with the release notes for version `4.2`
@@ -30,7 +30,7 @@ Once `4.2` is released:
 1. Run **Deploy Stride Docs to Azure Web App** from `master` with the `production` slot and **Sections** `unversioned`. `/latest/` now serves `4.2`, and the search of the unversioned pages finds the pages of `4.2`, without rebuilding any version
 1. It might take up to 24 hours for the CDN to refresh. The best approach is to contact the core contributors and request a CDN reset
 
-Deploying `4.1` later (from `master-4.1`) only replaces the `4.1` folder, it doesn't change `versions.json`, `web.config` or `/latest/`.
+Rebuilding `4.1` later (a fix committed on `master-4.1`, or a new template on `master`) only replaces the `4.1` folder, it doesn't change `versions.json`, `web.config` or `/latest/`.
 
 ## Other locations to update
 

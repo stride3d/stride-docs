@@ -6,7 +6,9 @@ You don't need to touch these workflows to contribute content. This page is here
 
 | Workflow file | Name in the Actions tab | Trigger | Target |
 | --- | --- | --- | --- |
-| [stride-docs-deploy-azure.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-deploy-azure.yml) | Deploy Stride Docs to Azure Web App 🚀 | Manual, from the branch of the version | The version folder (i.e. `4.4/`), and from `master` the unversioned sections (`en/`) and the root files (`versions.json`, `web.config`, `robots.txt`) of the Azure Web App `stride-doc`, slot **staging** or **Production** |
+| [stride-docs-deploy-azure.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-deploy-azure.yml) | Deploy Stride Docs to Azure Web App 🚀 | Manual, from `master` | The folder of the version that `master` documents (i.e. `4.4/`), the unversioned sections (`en/`) and the root files (`versions.json`, `web.config`, `robots.txt`) of the Azure Web App `stride-doc`, slot **staging** or **Production** |
+| [stride-docs-rebuild-versions.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-rebuild-versions.yml) | Rebuild the older documentation versions 🔁 | Manual, from `master` | The folders of the older versions (`4.3/`, `4.2/`, ...), built with the template of `master`, same slots |
+| [stride-docs-api-metadata.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-api-metadata.yml) | Archive the API metadata of a version 📦 | Manual, from `master` | The API metadata of a version on the `api-metadata` release |
 | [stride-docs-github.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-github.yml) | Build Stride Docs for GitHub Staging | Manual only | GitHub Pages in your own fork |
 | [stride-docs-test-build.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-test-build.yml) | Build Stride Docs - Test Build | Manual only | Nothing, build artifact only |
 
@@ -16,11 +18,13 @@ You don't need to touch these workflows to contribute content. This page is here
 flowchart LR
     PR[Pull request] --> master[master branch]
     master -.->|manual| WD[stride-docs-deploy-azure.yml]
-    old[master-4.3, ... branches] -.->|manual| WD
+    master -.->|manual| WR[stride-docs-rebuild-versions.yml]
+    old[master-4.3, ... branches] -->|their pages| WR
     master -.->|manual dispatch only| WG[stride-docs-github.yml]
     master -.->|manual dispatch only| WT[stride-docs-test-build.yml]
 
-    WD --> AV["Azure: version folder (4.4/, 4.3/, ...),<br/>and from master en/, versions.json, web.config, robots.txt"]
+    WD --> AV["Azure: the version of master (4.4/),<br/>en/, versions.json, web.config, robots.txt"]
+    WR --> AO["Azure: the older versions (4.3/, 4.2/, ...)"]
     WG --> GH[GitHub Pages]
     WT --> AA[Artifact only, no deployment]
 ```
@@ -31,9 +35,9 @@ The site hosts the documentation of several versions, each in its own folder (`4
 - `web.config` serves `/latest/` from the latest version folder, and holds the redirection rules, i.e. from the unversioned sections of every version to `en/`, and from a version that has no folder on the site (i.e. the version in development) to `/latest/`
 - `robots.txt` keeps search engines on `/latest/`
 
-Each version is deployed from its own branch (`master` for the version in development, `master-4.3` for 4.3, ...) and only replaces its own folder. The root files are always deployed from `master`, with the unversioned sections, so deploying an older version never changes which version is the latest. Making a version the latest one is a change to `versions.json` followed by a deploy of the unversioned sections (**Sections** `unversioned`), which doesn't rebuild any version.
+Every deploy runs from `master` and only replaces the folders it built. The version that `master` documents (the highest of `versions.json`) is deployed by **Deploy Stride Docs to Azure Web App**. The older versions keep their pages on their own branch (`master-4.3` for 4.3, ...), and **Rebuild the older documentation versions** builds them with the template and scripts of `master` (see [Older versions](#older-versions)), so that every version looks the same. The root files are always deployed from `master`, with the unversioned sections, so deploying an older version never changes which version is the latest. Making a version the latest one is a change to `versions.json` followed by a deploy of the unversioned sections (**Sections** `unversioned`), which doesn't rebuild any version.
 
-`master` is the default branch and the target for pull requests. **Nothing is deployed automatically**, a maintainer runs the deployment manually from the **Actions** tab, choosing the branch, the Azure slot (staging or production) and the sections.
+`master` is the default branch and the target for pull requests. **Nothing is deployed automatically**, a maintainer runs the deployment manually from the **Actions** tab, choosing the workflow, the Azure slot (staging or production), and the sections or the versions.
 
 ## Who can run these workflows
 
@@ -137,7 +141,7 @@ For how the Azure Web App itself is configured, see [Deployment](deployment-azur
 
 ### Sections
 
-The workflow runs from the branch of the version to deploy, for example `master` for the version in development or `master-4.3` for 4.3. Its **Sections** input chooses what it deploys:
+The workflow runs from `master`, and deploys the version it documents (the highest of `versions.json`). Its **Sections** input chooses what it deploys:
 
 | Sections | Deploys | Takes |
 | --- | --- | --- |
@@ -149,7 +153,7 @@ The root files deploy with the unversioned sections because they depend on each 
 
 The links between the two builds don't depend on the other build (see [Generation Pipeline](documentation-generation-pipeline.md)), so a deploy of one of them links to the other like a full deploy does. A change that spans the version and the unversioned sections needs `all`, for example a manual page that links to a new release notes or upgrade guide page, or a page moved between them.
 
-A run of `all` or `versioned` from `master-4.3` deploys only the version: the unversioned sections and the root files are maintained on `master`.
+The older versions aren't deployed from their branch, which has their old template and scripts: see [Older versions](#older-versions).
 
 1. Writes the run summary, in a short job of its own, before the deploy job waits for its approval (see [Changes of a run](#changes-of-a-run) below)
 1. Builds the documentation (`-Sections` of `BuildDocs.ps1`): the version folder in `_site` (i.e. `4.4/`) being the highest version of the branch's `versions.json`, and the unversioned sections (`_site/en`)
@@ -205,9 +209,31 @@ With them, it deploys `build.json`, the commit they come from. It then checks th
 
 The API reference is the only part of a version that isn't in git: `docfx metadata` generates its metadata into `en/api` by compiling the Stride sources of the version, which needs the .NET of that version, harder to restore as the version gets older. A production deploy of a version folder runs `Save-ApiMetadata.ps1`, which zips that metadata with `api-metadata.json` (the version, the stride-docs and Stride commits, the target framework and the docfx version), and replaces the asset of the version, i.e. `api-metadata-4.4.zip`, on the [`api-metadata`](https://github.com/stride3d/stride-docs/releases/tag/api-metadata) prerelease.
 
-With **archivedApi**, a deploy builds the API reference from that archive (`-ArchivedApi` of `BuildDocs.ps1`) instead of compiling Stride, for example to build an older version again with a newer template: everything else comes from its branch. Such a deploy doesn't archive the metadata again.
+With **archivedApi**, a deploy builds the API reference from that archive (`-ArchivedApi` of `BuildDocs.ps1`) instead of compiling Stride, and only checks out `docs/` and `samples/Tutorials` of Stride, which is much faster. Such a deploy doesn't archive the metadata again. The rebuild of the older versions always builds their API this way.
 
-The versions whose branch deploys with older scripts are archived by **Archive the API metadata of a version** (`stride-docs-api-metadata.yml`), run from `master` with the docs branch, i.e. `master-4.2`. It generates the metadata with the `en/docfx.json` of that branch, against the matching branch of Stride, with the .NET SDK of Stride's `global.json`, and uploads it the same way.
+The versions deployed before the archive existed (4.0 to 4.3) were archived by **Archive the API metadata of a version** (`stride-docs-api-metadata.yml`), run from `master` with the docs branch, i.e. `master-4.2`. It generates the metadata with the `en/docfx.json` of that branch, against the matching branch of Stride, with the .NET SDK of Stride's `global.json`, and uploads it the same way. Run it again for a version whose Stride branch changed its API.
+
+## Older versions
+
+**Rebuild the older documentation versions** (`stride-docs-rebuild-versions.yml`) builds the versions below the one of `master` with the template, scripts and docfx of `master`, so that a change of the template reaches all of them. Run it from `master`:
+
+- After a change of the template or of the build scripts, for every version (**Versions** empty: every version of `versions.json` but the highest)
+- After a fix of the pages of an older version, committed on its branch (i.e. `master-4.2`), for that version only
+
+For each version, a build job:
+
+1. Checks out `master`, and the branch of the version next to it
+1. Runs `Copy-VersionContent.ps1`, which replaces the pages of `master` with those of the version: its `en/` except the files of the site (`template`, `docfx.json`, `toc.yml`...) and the unversioned sections, the media it has that `master` doesn't, and its `jp/`. The top bar stays the one of `master`, without the items whose section the version doesn't have
+1. Builds the version (`-Sections Versioned -Version 4.2 -ArchivedApi`), with the API reference from its [archive](#api-metadata-archive) and the code samples of its tutorials from its Stride branch
+1. Writes the number of pages and the docfx warnings by kind in the run summary, and uploads the version folder as an artifact
+
+Its `build.json` has the commit of the pages as `docs`, and the commit of `master` they were built with as `template`. The footer shows both.
+
+Then a deploy job per version, which all wait for one approval of the environment and take the same lock as the deploy workflow: it deploys the version folder (`clean: true`) and the search indexes the build merged, checks `build.json` on the slot, moves the tag `deployed/<slot>/4.2` to the commit of the pages, and for production purges the Front Door cache of the version (and of `/latest/` when it's the latest version).
+
+To go back, revert the change (of the template on `master`, or of the pages on the branch of the version) and run it again.
+
+
 
 ## GitHub Pages workflow
 

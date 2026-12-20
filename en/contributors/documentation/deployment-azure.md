@@ -6,7 +6,7 @@ Our team has explored various deployment options, ultimately selecting the metho
 
 This guide is crafted for individuals who already have access to the Azure subscription. It provides step-by-step instructions for setting up a new Azure Web App, specifically tailored for staging environments. Note that the process for setting up a production environment is similar, but requires a distinct web app name.
 
-Deployments to Azure Web Apps are done through GitHub Actions. The documentation of each version is deployed from its own branch into its own folder of the site (i.e. `4.4/`), while the files shared by all versions at the root of the site (`versions.json`, `web.config` and `robots.txt`) are deployed from `master`. See [GitHub Actions](github-actions.md) for details.
+Deployments to Azure Web Apps are done through GitHub Actions. Every deployment runs from `master`: the documentation of each version goes into its own folder of the site (i.e. `4.4/`), the older versions built from the pages of their branch (`master-4.3`, ...), and the files shared by all versions at the root of the site (`versions.json`, `web.config` and `robots.txt`) with the unversioned sections. See [GitHub Actions](github-actions.md) for details.
 
 > [!NOTE]
 > The deployment process outlined here is already established and running, hosted on Azure and sponsored by the .NET Foundation. This guide serves primarily as a reference for maintainers in the event that a new deployment setup is required.
@@ -77,7 +77,7 @@ The previous step will have added a GitHub Action to your repository, which migh
     ```
 1. Open the `stride-docs-deploy-azure.yml` workflow and update it with the values obtained in the previous step. Save your changes.
 1. Execute the workflow `stride-docs-deploy-azure.yml` from `master`, selecting the slot, and click **Run workflow**. With **Sections** `all`, it deploys the version of `master`, the unversioned sections and the files shared by all versions.
-1. Execute it from the branch of each other version to host (`master-4.3`, ...). Each of these runs deploys one version folder to the Azure Web App.
+1. Execute **Rebuild the older documentation versions** from `master`, selecting the slot: it deploys the folder of each older version of `versions.json` (`4.3/`, ...).
 
 ### GitHub Actions
 
@@ -118,11 +118,9 @@ In **Debug console** → **PowerShell**, the site is in `D:\home\site\wwwroot` (
 
 ### Old Versions
 
-The documentation of 4.2 and older can't be rebuilt anymore: its toolchain (Docfx version, build scripts) is too outdated, and its branches (`master-4.0` ... `master-4.2`) don't have deployment workflows. It's frozen as deployed, and the rare fixes it needs (e.g. the version selector) are made directly on the server with Kudu.
+The versions below the one of `master` keep their pages on their branch (`master-4.0` ... `master-4.3`), and are built from `master`, with its template and scripts, by **Rebuild the older documentation versions** (see [GitHub Actions](github-actions.md#older-versions)). A fix of their pages is committed on their branch, then deployed by that workflow: their branches have no deployment workflow, which would bring their old template back.
 
-- Back up a file before editing it (e.g. `main.js.bak`), and prefer an idempotent script when the same change applies to several versions.
-- Commit the same change to the branch of the version, so that the branch keeps matching what's deployed.
-- These versions read `versions.json` from the root of the site, so its format can only gain fields (see the comment in the file).
+The version selector of every version reads `versions.json` from the root of the site, including documentation deployed before these rebuilds, so its format can only gain fields (see the comment in the file).
 
 ### Request Logs
 

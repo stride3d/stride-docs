@@ -56,7 +56,7 @@ In this part, we elaborate on the individual steps involved in the documentation
 - **Start-LocalWebsite**
   - If selected, launches a local web server to host the generated website.
 - **Copy-EngineDocs**
-  - Copies `en/upgrade` and `en/diagnostics` from the `docs` folder of the [stride](https://github.com/stride3d/stride) checkout next to `stride-docs`, where they're written with the engine code. The paths are the same, so their links are copied as they are. Files in an `includes` folder (such as `en/upgrade/includes`) are excluded from the pages by `en/docfx.json`: they're only included in pages.
+  - Copies `en/upgrade` and `en/diagnostics` from the `docs` folder of the [stride](https://github.com/stride3d/stride) checkout next to `stride-docs`, where they're written with the engine code. The paths are the same, so their links are copied as they are. Files in an `includes` folder (such as `en/upgrade/includes`) are excluded from the pages by `en/docfx.json`: they're only included in pages. A folder that the checkout doesn't have stays as it is: the older versions have their diagnostics in `en/`, copied from their branch by `Copy-VersionContent.ps1` (see [Older versions](github-actions.md#older-versions)).
 - **Generate-APIDoc**
   - Executes `docfx.exe` to generate the metadata needed for the Stride API documentation.
 - **Remove-APIDoc**
@@ -78,7 +78,7 @@ In this part, we elaborate on the individual steps involved in the documentation
     - Merges the search indexes of both builds, so that searching from any page finds all sections: the index of the version folder has that version, the one of `_site/en` the latest version. With `-SearchIndexSite`, the half that isn't built comes from the deployed site, and the index of a folder that isn't built is written alone (i.e. `_site/en/index.json`), see [Search index](github-actions.md#search-index).
   - Copy-ExtraItems
     - Copies the markdown of the release notes (`<version>.md`) into `_site/en/release-notes`, loaded by the Stride Launcher.
-    - Writes `build.json` into the version folder and `_site/en`, when they're built.
+    - Writes `build.json` into the version folder and `_site/en`, when they're built: the stride-docs and stride commits, also shown in the footer. When `_content.json` exists (written by `Copy-VersionContent.ps1`, to build an older version with the template of `master`, see [Older versions](github-actions.md#older-versions)), `docs` is the commit of the pages of the version and `template` the commit of `master`.
     - Runs `BuildSiteRoot.ps1`, which generates the files shared by all versions at the root of the site: `versions.json`, `web.config` (with `%latest_version%` replaced by the latest version of `versions.json`) and `robots.txt` (with a `Disallow` for each version of `versions.json`, so that search engines only index `/latest/`).
 - **Build-AllLanguagesDocs**
   - Iterates over all selected languages and triggers the `Build-NonEnglishDoc` function for each.
