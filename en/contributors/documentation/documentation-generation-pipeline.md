@@ -61,6 +61,8 @@ In this part, we elaborate on the individual steps involved in the documentation
   - Executes `docfx.exe` to generate the metadata needed for the Stride API documentation.
 - **Remove-APIDoc**
   - Removes the generated API metadata.
+- **Restore-ApiMetadata**
+  - With `-ApiMetadata <path or URL>` or `-ArchivedApi`, takes the place of Generate-APIDoc: unzips an archive written by `Save-ApiMetadata.ps1` into `en/api`, with `-ArchivedApi` the archive of the version on the `api-metadata` release (see [API metadata archive](github-actions.md#api-metadata-archive)).
 - **Build-EnglishDoc**
   - Uses `docfx.exe` to build the versioned English documentation (all sections of `en\docfx.json` but the unversioned ones), incorporating the Stride API documentation if metadata is available.
 - **Build-UnversionedDoc**

@@ -158,6 +158,7 @@ A run of `all` or `versioned` from `master-4.3` deploys only the version: the un
 1. Checks, on the Azure Web App itself, that `build.json` of each deployed folder has the commit just built, and that each search index deployed alone is the one just merged
 1. Deploys the root files and checks them (see [Root files](#root-files) below). They come last, so that their redirects only point to pages already deployed
 1. Moves the tag of each deployed section to the commit just built: `deployed/production/4.4`, `deployed/production/unversioned` and `deployed/production/root`, or `deployed/staging/...` for staging. `git log deployed/production/4.4..master` lists what the next deploy of 4.4 brings. A plain `git fetch` doesn't move a tag you already have: update them with `git fetch --tags --force`
+1. For production, archives the API metadata of the version folder (see [API metadata archive](#api-metadata-archive) below)
 1. For production, except `root`, creates a **draft** GitHub Release `2.0.0.<run number>` on the commit just built, so that publishing it tags that commit. The release and the tags are why this workflow requests `contents: write` permission
 1. For production, purges the Azure Front Door cache of what it deployed: the version folder (i.e. `/4.4/*`), `/latest/*` when it's the latest version, `/en/*`, and each search index deployed alone. With the root files, it purges everything: `web.config` changes the redirects of every version and what `/latest/` serves
 
@@ -200,6 +201,14 @@ The workflow runs [`BuildSiteRoot.ps1`](documentation-generation-pipeline.md) to
 With them, it deploys `build.json`, the commit they come from. It then checks them on the Azure Web App: `versions.json` is the one generated, `build.json` has the run's commit, `Cache-Control` matches the slot, and the redirects of `web.config` answer as expected.
 
 After a change of the latest version, deploy the unversioned sections from `master` (**Sections** `unversioned`): until then, the search of `/en/` pages finds the pages of the previous latest version.
+
+#### API metadata archive
+
+The API reference is the only part of a version that isn't in git: `docfx metadata` generates its metadata into `en/api` by compiling the Stride sources of the version, which needs the .NET of that version, harder to restore as the version gets older. A production deploy of a version folder runs `Save-ApiMetadata.ps1`, which zips that metadata with `api-metadata.json` (the version, the stride-docs and Stride commits, the target framework and the docfx version), and replaces the asset of the version, i.e. `api-metadata-4.4.zip`, on the [`api-metadata`](https://github.com/stride3d/stride-docs/releases/tag/api-metadata) prerelease.
+
+With **archivedApi**, a deploy builds the API reference from that archive (`-ArchivedApi` of `BuildDocs.ps1`) instead of compiling Stride, for example to build an older version again with a newer template: everything else comes from its branch. Such a deploy doesn't archive the metadata again.
+
+The versions whose branch deploys with older scripts are archived by **Archive the API metadata of a version** (`stride-docs-api-metadata.yml`), run from `master` with the docs branch, i.e. `master-4.2`. It generates the metadata with the `en/docfx.json` of that branch, against the matching branch of Stride, with the .NET SDK of Stride's `global.json`, and uploads it the same way.
 
 ## GitHub Pages workflow
 

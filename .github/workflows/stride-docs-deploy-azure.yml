@@ -51,6 +51,11 @@ on:
         required: true
         default: false
         type: boolean
+      archivedApi:
+        description: Build the API from the archive of its metadata (api-metadata release), without compiling Stride, i.e. an older version with a newer template
+        required: true
+        default: false
+        type: boolean
       strideBranch:
         description: 'Stride branch to checkout (default: master-x.y for a master-x.y branch of stride-docs, master otherwise)'
         required: false
@@ -225,6 +230,7 @@ jobs:
         # A deploy replaces the whole version folder: production always gets everything
         skip-pdf-building: ${{ inputs.slot != 'production' && inputs.skipPdfBuilding }}
         skip-api-building: ${{ inputs.slot != 'production' && inputs.skipApiBuilding }}
+        archived-api: ${{ inputs.archivedApi }}
         stride-branch: ${{ inputs.strideBranch }}
         sections: ${{ env.SECTIONS }}
         search-index-site: ${{ env.SITE_URL }}
@@ -464,6 +470,15 @@ jobs:
           git push --force origin "$GITHUB_SHA:refs/tags/deployed/$SLOT/$section"
           echo "deployed/$SLOT/$section: $GITHUB_SHA"
         done
+
+    # The API metadata the deployed API pages were built from, so that the version can be built again without compiling Stride
+    # (see Save-ApiMetadata.ps1). Production always builds the API
+    - name: Archive the API metadata
+      if: env.SLOT == 'production' && steps.content.outputs.version != '' && !inputs.archivedApi
+      run: ./${{ env.DOCS_PATH }}/Save-ApiMetadata.ps1 -Version ${{ steps.content.outputs.version }} -DocsPath ${{ env.DOCS_PATH }} -StridePath stride -Upload
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      shell: pwsh
 
     # --target: a draft has no tag yet, and publishing it would otherwise tag the head of master at that time
     - name: Create GitHub Release

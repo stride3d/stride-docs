@@ -13,6 +13,10 @@ inputs:
     description: 'Skip API building when set to true'
     required: false
     default: 'false'
+  archived-api:
+    description: 'Build the API documentation from the archive of its metadata on the api-metadata release, without compiling Stride, when set to true'
+    required: false
+    default: 'false'
   stride-branch:
     description: 'Stride branch to checkout (default: master-x.y for a master-x.y branch of stride-docs, master otherwise)'
     required: false
@@ -124,6 +128,10 @@ runs:
 
       if ('${{ inputs.skip-api-building }}' -eq 'true') {
         $arguments += '-SkipApiBuilding'
+      }
+
+      if ('${{ inputs.archived-api }}' -eq 'true') {
+        $arguments += '-ArchivedApi'
       }
 
       $arguments += '-Sections', '${{ inputs.sections }}'

@@ -25,6 +25,12 @@
 .PARAMETER SearchIndexSite
     The site the documentation is deployed to, i.e. https://stride-doc-staging.azurewebsites.net: the search indexes take the
     half that isn't built here from it (see Merge-SearchIndex). Without it, they only hold what is built.
+.PARAMETER ApiMetadata
+    An archive of the API metadata written by Save-ApiMetadata.ps1, a path or a URL: the API documentation is built from it,
+    without generating the metadata from the Stride sources.
+.PARAMETER ArchivedApi
+    Switch parameter. Like ApiMetadata, with the archive of the version on the api-metadata release of stride-docs, so that the
+    documentation of an older version can be built again (i.e. with a newer template) without compiling its Stride sources.
 .EXAMPLE
     .\BuildDocs.ps1 -BuildAll
     In this example, the script will build the documentation in all available languages and include API documentation. Use this in GitHub Actions.
@@ -51,8 +57,14 @@ param (
     $Version = $((Get-Content $PSScriptRoot\versions.json -Raw -Encoding UTF8 | ConvertFrom-Json).docs | ForEach-Object { $_.url } | Sort-Object { [version]$_ } -Descending | Select-Object -First 1),
     [ValidateSet('All', 'Versioned', 'Unversioned')]
     [string]$Sections = 'All',
-    [string]$SearchIndexSite
+    [string]$SearchIndexSite,
+    [string]$ApiMetadata,
+    [switch]$ArchivedApi
 )
+
+if ($SkipApiBuilding -and ($ApiMetadata -or $ArchivedApi)) {
+    throw "SkipApiBuilding builds without API documentation: it can't be used with ApiMetadata or ArchivedApi."
+}
 
 $buildVersioned = $Sections -ne 'Unversioned'
 $buildUnversioned = $Sections -ne 'Versioned'
@@ -76,6 +88,8 @@ $Settings = [PSCustomObject]@{
     EngineRepositoryUrl = "https://github.com/stride3d/stride/tree/master"
     # Folders of en/ written with the engine code, in the docs/ folder of the stride repository at the same paths (see Copy-EngineDocs)
     EngineDocs = @('upgrade', 'diagnostics')
+    # The archive of the API metadata of each version (see Save-ApiMetadata.ps1)
+    ArchivedApiUrl = "https://github.com/stride3d/stride-docs/releases/download/api-metadata/api-metadata-$Version.zip"
 }
 
 # To Do fix, GitHub references, fix sitemap links to latest/en/
@@ -786,6 +800,32 @@ function Remove-APIDoc {
     }
 }
 
+function Restore-ApiMetadata {
+    # An archive of Save-ApiMetadata.ps1: api/ is the content of en/api, api-metadata.json says where it comes from.
+    # Any error stops the build, which would otherwise go on without the API
+    $ErrorActionPreference = 'Stop'
+    $archive =if ($ArchivedApi) { $Settings.ArchivedApiUrl } else { $ApiMetadata }
+    $temp = Join-Path ([System.IO.Path]::GetTempPath()) "api-metadata-$([guid]::NewGuid().ToString('N'))"
+    New-Item -ItemType Directory $temp | Out-Null
+    try {
+        if ($archive -match '^https?://') {
+            Write-Host -ForegroundColor Green "Downloading the API metadata from $archive..."
+            Invoke-WebRequest $archive -OutFile "$temp/api-metadata.zip" -UseBasicParsing
+            $archive = "$temp/api-metadata.zip"
+        }
+        Remove-APIDoc
+        Expand-Archive $archive "$temp/content"
+        Get-ChildItem "$temp/content/api" -Force | Copy-Item -Destination en/api -Recurse -Force
+        $info = Get-Content "$temp/content/api-metadata.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+        Write-Host -ForegroundColor Green "API metadata of $($info.version), generated $($info.date) from Stride $($info.stride.commit) with docfx $($info.docfx)"
+        if ($info.version -ne $Settings.Version) {
+            Write-Warning "The API metadata is of $($info.version), not of the version built, $($Settings.Version)."
+        }
+    } finally {
+        Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
 function Build-EnglishDoc {
 
     $outputDirectory = "$($Settings.SiteDirectory)/en"
@@ -1088,6 +1128,11 @@ else {
             $API = $false
             $ReuseAPI = $false
         }
+        elseif ($ApiMetadata -or $ArchivedApi)
+        {
+            $API = $true
+            $ReuseAPI = $false
+        }
         else
         {
             $API = Ask-IncludeAPI
@@ -1129,6 +1174,9 @@ Copy-EngineDocs
 if (-not $buildVersioned)
 {
     Write-Host -ForegroundColor Green "Building the unversioned sections only, without API documentation."
+} elseif ($ApiMetadata -or $ArchivedApi)
+{
+    Restore-ApiMetadata
 } elseif ($ReuseAPI)
 {
     Write-Host -ForegroundColor Green "Generating API documentation from existing mete data..."
