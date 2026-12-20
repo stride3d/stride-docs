@@ -9,6 +9,7 @@
 # and the search of en/ holds the pages of its latest version. Making a version the latest one is a change of versions.json
 # followed by a deploy of unversioned.
 name: Deploy Stride Docs to Azure Web App 🚀
+run-name: Deploy ${{ inputs.sections }} of ${{ github.ref_name }} to ${{ inputs.slot }} 🚀
 
 env:
   # Tag of the GitHub release created for production deployments
