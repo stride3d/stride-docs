@@ -1,73 +1,40 @@
-<style>
-	.sideaffix, .breadcrumb, style+h1 {
-		display: none;
-	}
-</style>
-
 # Stride documentation
-<ul class="stride-documentation-list col-md-8 col-sm-12 col-lg-7">
-	<li>
-		<a href="manual/index.html">
-			<div class="stride-documentation-image">
-				![Manual](media/stride-icon-manual.png "Manual")
-			</div>
-			<div class="stride-documentation-chapter">
-				<h2>
-					Manual
-				</h2>
-				<div class="xi_arrowLink"></div>
-				<p class="hidden-xs">
-					Learn how to build projects and complete tasks in Stride, including step-by-step tutorials
-				</p>
-			</div>
-		</a>
-	</li>
-	<li>
-		<a href="api/index.html">
-			<div class="stride-documentation-image">
-				![API](media/stride-icon-api.png "API")
-			</div>
-			<div class="stride-documentation-chapter">
-				<h2>
-					API 
-				</h2>
-				<div class="xi_arrowLink"></div>
-				<p class="hidden-xs">
-					Stride's API, with methods, properties, and other relevant information
-				</p>
-			</div>
-		</a>
-	</li>
-	<li>
-		<a href="ReleaseNotes/index.html">
-			<div class="stride-documentation-image">
-				![Release notes](media/stride-icon-release-notes.png "Release notes")
-			</div>
-			<div class="stride-documentation-chapter">
-				<h2>
-					Release notes
-				</h2>
-				<div class="xi_arrowLink"></div>
-				<p class="hidden-xs">
-					What's in the latest version of Stride (and older versions too)
-				</p>
-			</div>
-		</a>
-	</li>
-	<li>
-		<a href="tutorials/index.html">
-			<div class="stride-documentation-image">
-				![Release notes](media/stride-icon-tutorials.png "Tutorials")
-			</div>
-			<div class="stride-documentation-chapter">
-				<h2>
-					Tutorials
-				</h2>
-				<div class="xi_arrowLink"></div>
-				<p class="hidden-xs">
-					Tutorials for the Stride game engine
-				</p>
-			</div>
-		</a>
-	</li>
-</ul>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="card-title h5">📚 Manual</h2>
+                <p class="card-text">Learn how to build projects and complete tasks in Stride, including step-by-step tutorials.</p>
+            </div>
+            <p class="px-3 mb-4"><a class="stretched-link" href="manual/index.md">Access the Stride manual</a></p>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="card-title h5">🔧 API</h2>
+                <p class="card-text">Stride's API, with methods, properties, and other relevant information.</p>
+            </div>
+            <p class="px-3 mb-4"><a class="stretched-link" href="api/index.md">View the Stride API reference</a></p>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="card-title h5">📝 Release notes</h2>
+                <p class="card-text">What's in the latest version of Stride (and older versions too).</p>
+            </div>
+            <p class="px-3 mb-4"><a class="stretched-link" href="ReleaseNotes/index.md">Find the Stride release notes</a></p>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="card-title h5">🎓 Tutorials</h2>
+                <p class="card-text">Tutorials for the Stride game engine.</p>
+            </div>
+            <p class="px-3 mb-4"><a class="stretched-link" href="tutorials/index.md">Browse the Stride tutorials</a></p>
+        </div>
+    </div>
+</div>
