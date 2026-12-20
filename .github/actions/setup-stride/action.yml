@@ -89,10 +89,18 @@ runs:
       sparse-checkout: ${{ (inputs.archived-api == 'true' || inputs.skip-api-building == 'true') && format('docs{0}samples/Tutorials', fromJSON('"\n"')) || '' }}
       ref: ${{ steps.stride-branch.outputs.branch }}
 
-  # The images of docs/ only: the LFS of the checkout above would fetch those of the whole repository
+  # The images of docs/ only: the LFS of the checkout above would fetch those of the whole repository.
+  # Not git lfs pull --include: it reads the size of every file of the repository, which the blobless clone of a sparse
+  # checkout downloads one by one (over 10 minutes). Checked out again, docs/ goes through the LFS filter, which downloads
+  # only its own files. Stride 4.3 and older have no docs/
   - name: Pull the LFS files of the Stride docs
     if: inputs.archived-api == 'true' || inputs.skip-api-building == 'true'
-    run: git lfs pull --include "docs/**"
+    run: |
+      if (Test-Path docs) {
+        git lfs install --local
+        Remove-Item docs -Recurse -Force
+        git checkout -- docs
+      }
     working-directory: stride
     shell: pwsh
 

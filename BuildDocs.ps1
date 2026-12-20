@@ -826,7 +826,10 @@ function Restore-ApiMetadata {
             $archive = "$temp/api-metadata.zip"
         }
         Remove-APIDoc
-        Expand-Archive $archive "$temp/content"
+        # Not Expand-Archive: Windows PowerShell started from PowerShell 7, as on CI, loads the Archive module of 7, which
+        # calls an overload of ExtractToDirectory that .NET Framework lacks
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [System.IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path $archive).Path, "$temp/content")
         Get-ChildItem "$temp/content/api" -Force | Copy-Item -Destination en/api -Recurse -Force
         $info = Get-Content "$temp/content/api-metadata.json" -Raw -Encoding UTF8 | ConvertFrom-Json
         Write-Host -ForegroundColor Green "API metadata of $($info.version), generated $($info.date) from Stride $($info.stride.commit) with docfx $($info.docfx)"
