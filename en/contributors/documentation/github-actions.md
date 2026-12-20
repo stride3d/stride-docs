@@ -31,7 +31,7 @@ The site hosts the documentation of several versions, each in its own folder (`4
 - `web.config` serves `/latest/` from the latest version folder, and holds the redirection rules, i.e. from the unversioned sections of every version to `en/`, and from a version that has no folder on the site (i.e. the version in development) to `/latest/`
 - `robots.txt` keeps search engines on `/latest/`
 
-Each version is deployed from its own branch (`master` for the version in development, `master-4.3` for 4.3, ...) and only replaces its own folder. The root files are always deployed from `master`, so deploying an older version never changes which version is the latest. Making a version the latest one is a change to `versions.json` followed by a deploy of the root files (**Sections** `root`), without rebuilding any documentation.
+Each version is deployed from its own branch (`master` for the version in development, `master-4.3` for 4.3, ...) and only replaces its own folder. The root files are always deployed from `master`, with the unversioned sections, so deploying an older version never changes which version is the latest. Making a version the latest one is a change to `versions.json` followed by a deploy of the unversioned sections (**Sections** `unversioned`), which doesn't rebuild any version.
 
 `master` is the default branch and the target for pull requests. **Nothing is deployed automatically**, a maintainer runs the deployment manually from the **Actions** tab, choosing the branch, the Azure slot (staging or production) and the sections.
 
@@ -64,7 +64,7 @@ Note that GitHub disables Actions on newly forked repositories by default. The f
 
 ## The shared build
 
-Every workflow builds the documentation through the same composite action (a deploy of the root files alone builds nothing), [`.github/actions/setup-stride`](https://github.com/stride3d/stride-docs/blob/master/.github/actions/setup-stride/action.yml). Keeping the build in one place means these workflows stay in sync automatically; if you need to change how the documentation is built, that file is almost always the one to edit.
+Every workflow builds the documentation through the same composite action, [`.github/actions/setup-stride`](https://github.com/stride3d/stride-docs/blob/master/.github/actions/setup-stride/action.yml). Keeping the build in one place means these workflows stay in sync automatically; if you need to change how the documentation is built, that file is almost always the one to edit.
 
 All builds run on a **Windows** runner (`windows-2025-vs2026`). Windows is required because the build compiles the Stride solution to extract the API documentation.
 
@@ -143,24 +143,25 @@ The workflow runs from the branch of the version to deploy, for example `master`
 | --- | --- | --- |
 | `all` (default) | The version folder (i.e. `4.4/`), and from `master` the unversioned sections (`en/`) and the root files, in that order | About 19 minutes, most of it the API and the upload of the version folder |
 | `versioned` | The version folder only | Almost as long as `all` |
-| `unversioned` | The unversioned sections only: release notes, contributing, community resources, upgrade guide. Only from `master`, the run fails from another branch | About 5 minutes, without the API |
-| `root` | The root files only: `versions.json`, `web.config` and `robots.txt`. Only from `master`, the run fails from another branch | About a minute, on a Linux runner, without any build |
+| `unversioned` | The unversioned sections (release notes, contributing, community resources, upgrade guide), then the root files: `versions.json`, `web.config` and `robots.txt`. Only from `master`, the run fails from another branch | About 5 minutes, without the API |
 
-The links between the two builds don't depend on the other build (see [Generation Pipeline](documentation-generation-pipeline.md)), so a deploy of one of them links to the other like a full deploy does. A change that spans several sections needs `all`, for example a manual page that links to a new release notes or upgrade guide page, a page moved between them, or a new unversioned section, whose pages are in `en/` and whose redirects are in `web.config`.
+The root files deploy with the unversioned sections because they depend on each other: `web.config` redirects the unversioned sections of `versions.json`, and the search of `en/` holds the pages of the latest version of `versions.json`.
+
+The links between the two builds don't depend on the other build (see [Generation Pipeline](documentation-generation-pipeline.md)), so a deploy of one of them links to the other like a full deploy does. A change that spans the version and the unversioned sections needs `all`, for example a manual page that links to a new release notes or upgrade guide page, or a page moved between them.
 
 A run of `all` or `versioned` from `master-4.3` deploys only the version: the unversioned sections and the root files are maintained on `master`.
 
 1. Writes the run summary, in a short job of its own, before the deploy job waits for its approval (see [Changes of a run](#changes-of-a-run) below)
-1. Builds the documentation (`-Sections` of `BuildDocs.ps1`): the version folder in `_site` (i.e. `4.4/`) being the highest version of the branch's `versions.json`, and the unversioned sections (`_site/en`). `root` builds nothing
+1. Builds the documentation (`-Sections` of `BuildDocs.ps1`): the version folder in `_site` (i.e. `4.4/`) being the highest version of the branch's `versions.json`, and the unversioned sections (`_site/en`)
 1. Deploys the version folder to `/home/site/wwwroot/4.4` with `clean: true`, which replaces its whole content, so pages removed from the documentation are removed from the site too
 1. Deploys the unversioned sections to `/home/site/wwwroot/en` the same way
 1. Deploys the search index of each folder it didn't build, without `clean` (see [Search index](#search-index) below)
 1. Checks, on the Azure Web App itself, that `build.json` of each deployed folder has the commit just built, and that each search index deployed alone is the one just merged
-1. Deploys the root files and checks them (see [Root files](#root-files) below). They come last, so that their redirects only point to pages already deployed
-1. Moves the tag of each deployed section to the commit just built: `deployed/production/4.4`, `deployed/production/unversioned` and `deployed/production/root`, or `deployed/staging/...` for staging. `git log deployed/production/4.4..master` lists what the next deploy of 4.4 brings. A plain `git fetch` doesn't move a tag you already have: update them with `git fetch --tags --force`
+1. With the unversioned sections, deploys the root files and checks them (see [Root files](#root-files) below). They come last, so that their redirects only point to pages already deployed
+1. Moves the tag of each deployed section to the commit just built: `deployed/production/4.4`, and `deployed/production/unversioned` for the unversioned sections and the root files, or `deployed/staging/...` for staging. `git log deployed/production/4.4..master` lists what the next deploy of 4.4 brings. A plain `git fetch` doesn't move a tag you already have: update them with `git fetch --tags --force`
 1. For production, archives the API metadata of the version folder (see [API metadata archive](#api-metadata-archive) below)
-1. For production, except `root`, creates a **draft** GitHub Release `2.0.0.<run number>` on the commit just built, so that publishing it tags that commit. The release and the tags are why this workflow requests `contents: write` permission
-1. For production, purges the Azure Front Door cache of what it deployed: the version folder (i.e. `/4.4/*`), `/latest/*` when it's the latest version, `/en/*`, and each search index deployed alone. With the root files, it purges everything: `web.config` changes the redirects of every version and what `/latest/` serves
+1. For production, creates a **draft** GitHub Release `2.0.0.<run number>` on the commit just built, so that publishing it tags that commit. The release and the tags are why this workflow requests `contents: write` permission
+1. For production, purges the Azure Front Door cache of what it deployed: the version folder (i.e. `/4.4/*`), `/latest/*` when it's the latest version, and each search index deployed alone. With the unversioned sections, it purges everything: `web.config` of the root files changes the redirects of every version and what `/latest/` serves
 
 The whole deploy is one job, so a production deploy waits for one approval, and no other run deploys to the slot between the documentation and the root files.
 
@@ -181,7 +182,7 @@ A folder deployed before deploys wrote `build.json` (`4.2/` and older) has no su
 
 #### Search index
 
-The search index of a page has the pages of both builds: `<version>/en/index.json` has that version and the unversioned sections, `/en/index.json` has the latest version (`latest` of the deployed `versions.json`) and the unversioned sections, so that its results open in `/latest/`. A deploy merges what it built with the other half taken from the indexes deployed on its slot (`-SearchIndexSite` of `BuildDocs.ps1`), and updates the index of the other side too:
+The search index of a page has the pages of both builds: `<version>/en/index.json` has that version and the unversioned sections, `/en/index.json` has the latest version (`latest` of the `versions.json` deployed with it) and the unversioned sections, so that its results open in `/latest/`. A deploy merges what it built with the other half taken from the indexes deployed on its slot (`-SearchIndexSite` of `BuildDocs.ps1`), and updates the index of the other side too:
 
 - A deploy of the version folder takes the unversioned pages from `/en/index.json`. When it's the latest version, it also deploys `/en/index.json` with the new versioned pages.
 - A deploy of the unversioned sections takes the versioned pages from `/<latest>/en/index.json` (or from its own build when it built the latest version), and also deploys `/<latest>/en/index.json` with the new unversioned pages.
@@ -192,15 +193,13 @@ The documentation of a version not released yet (a beta) can be deployed to prod
 
 #### Root files
 
-The workflow runs [`BuildSiteRoot.ps1`](documentation-generation-pipeline.md) to generate the root files from `master` for the slot, and deploys them together as a zip, without cleaning (the folders are left untouched):
+After the unversioned sections, the workflow runs [`BuildSiteRoot.ps1`](documentation-generation-pipeline.md) to generate the root files from `master` for the slot, and deploys them together as a zip, without cleaning (the folders are left untouched):
 
 - `versions.json`, as is. The version selector of every version reads it, including old versions that can't be updated anymore, so its format can only gain fields
 - `web.config`, with `%latest_version%` replaced by the latest version of `versions.json`, `%unversioned_sections%` by its unversioned sections, and `%client_cache_mode%` by how long browsers keep the files: an hour on production, and `no-cache` on staging, where a browser checks each file again so that a deploy shows at once
 - `robots.txt`, with a `Disallow` for each version of `versions.json`
 
 With them, it deploys `build.json`, the commit they come from. It then checks them on the Azure Web App: `versions.json` is the one generated, `build.json` has the run's commit, `Cache-Control` matches the slot, and the redirects of `web.config` answer as expected.
-
-After a change of the latest version, deploy the unversioned sections from `master` (**Sections** `unversioned`): until then, the search of `/en/` pages finds the pages of the previous latest version.
 
 #### API metadata archive
 

@@ -27,8 +27,7 @@ Before starting, create the `master-4.1` branch from `master`: it keeps the docu
 Once `4.2` is released:
 
 1. Edit `versions.json`: set `latest` to `4.2`, and rename it from `4.2 (beta)` to `4.2`
-1. Run **Deploy Stride Docs to Azure Web App** from `master` with the `production` slot and **Sections** `root`. `/latest/` now serves `4.2`, nothing needs to be rebuilt
-1. Run it again with **Sections** `unversioned`, so that the search of the unversioned pages finds the pages of `4.2`
+1. Run **Deploy Stride Docs to Azure Web App** from `master` with the `production` slot and **Sections** `unversioned`. `/latest/` now serves `4.2`, and the search of the unversioned pages finds the pages of `4.2`, without rebuilding any version
 1. It might take up to 24 hours for the CDN to refresh. The best approach is to contact the core contributors and request a CDN reset
 
 Deploying `4.1` later (from `master-4.1`) only replaces the `4.1` folder, it doesn't change `versions.json`, `web.config` or `/latest/`.

@@ -678,9 +678,10 @@ function Merge-SearchIndex {
 
     # The progress bar of Windows PowerShell slows down downloads a lot
     $ProgressPreference = 'SilentlyContinue'
+    # The unversioned sections deploy with the root files: their build has the versions.json the site gets. A version deployed
+    # alone takes the deployed one, as its branch's can be older
     $latest = $versionsJson.latest
-    if ($SearchIndexSite) {
-        # Not the one of this branch, which can be older
+    if ($SearchIndexSite -and -not $buildUnversioned) {
         $latest = (Invoke-RestMethod "$SearchIndexSite/versions.json" -UseBasicParsing).latest
     }
     $versionIndex = "$($Settings.SiteDirectory)/en/index.json"
