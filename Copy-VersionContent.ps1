@@ -26,10 +26,13 @@
 param (
     [Parameter(Mandatory)]
     [string]$ContentPath,
-    [string]$DocsPath = $PSScriptRoot
+    [string]$DocsPath
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Not a default value of the parameter: Windows PowerShell leaves $PSScriptRoot empty there
+if (-not $DocsPath) { $DocsPath = $PSScriptRoot }
 
 function Write-Utf8File {
     param ([string]$Path, [string]$Content)
