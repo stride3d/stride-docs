@@ -591,7 +591,9 @@ function PostProcessing-LinksToUnversionedSections {
     Write-Host -ForegroundColor Yellow "Post-processing links of $Directory to the unversioned sections..."
     Write-Host ""
 
-    $sections = '(?:\./|\.\./)*(?:' + ($Settings.UnversionedSections -join '|') + ')/[^"#?]*?'
+    # ReleaseNotes: the name of release-notes before 4.4, in the pages of the older versions (i.e. ReleaseNotes/index.md),
+    # which docfx can't resolve either; web.config redirects it to /en/release-notes/ too
+    $sections = '(?:\./|\.\./)*(?:' + ((@($Settings.UnversionedSections) + 'ReleaseNotes') -join '|') + ')/[^"#?]*?'
     # The links of the pages, and the ones of the navbar, which docfx renders from toc.json (i.e. "href":"contributors/index.md")
     $targets = @(
         @{ Filter = '*.html'; Pattern = '(<a\b[^>]*?\bhref="' + $sections + ')\.md(?=[#?"])' }
