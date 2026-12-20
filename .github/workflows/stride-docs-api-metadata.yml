@@ -3,6 +3,7 @@
 # It runs docfx metadata with the en/docfx.json of the docs branch, against the matching branch of Stride, with the .NET SDK
 # that Stride's global.json asks for, then replaces the archive of the version.
 name: Archive the API metadata of a version 📦
+run-name: Archive the API metadata of ${{ inputs.version || inputs.docsBranch }} 📦
 
 on:
   workflow_dispatch:
@@ -95,6 +96,8 @@ jobs:
     - name: Generate the API metadata
       working-directory: stride-docs
       run: |
+        # docfx 2.59 and older (4.0) named the folder of the projects "cwd", which docfx 2.81 ignores: it knows only "src"
+        (Get-Content en/docfx.json -Raw) -replace '"cwd":', '"src":' | Set-Content en/docfx.json -NoNewline
         docfx metadata en/docfx.json
         exit $LastExitCode
       shell: pwsh
