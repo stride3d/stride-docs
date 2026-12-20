@@ -231,7 +231,9 @@ For each version, a build job:
 
 Its `build.json` has the commit of the pages as `docs`, and the commit of `master` they were built with as `template`. The footer shows both.
 
-Then a deploy job per version, which all wait for one approval of the environment and take the same lock as the deploy workflow: it deploys the version folder (`clean: true`) and the search indexes the build merged, checks `build.json` on the slot, moves the tag `deployed/<slot>/4.2` to the commit of the pages (both in the run summary), and for production purges the Front Door cache of the version (and of `/latest/` when it's the latest version).
+Then one deploy job, with one approval of the environment, takes the same lock as the deploy workflow and deploys the versions one after the other. For each version, it deploys the version folder (`clean: true`) and the search indexes the build merged, checks `build.json` on the slot, and moves the tag `deployed/<slot>/4.2` to the commit of the pages; the run summary lists each version deployed or failed. A failed version doesn't stop the others. For production, it then purges the Front Door cache of the versions deployed (and of `/latest/` when one is the latest version).
+
+Each version takes about 15 minutes: Azure copies its 11,000 files one at a time. It runs its copies in parallel only on a kind of storage that this web app doesn't have, and no setting of the web app turns them on.
 
 To go back, revert the change (of the template on `master`, or of the pages on the branch of the version) and run it again.
 

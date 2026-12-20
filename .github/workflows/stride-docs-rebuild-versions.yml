@@ -186,98 +186,105 @@ jobs:
         path: ${{ runner.temp }}/rebuild
         retention-days: 30
 
+  # One job for every version: one approval of the environment, and one hold of the lock for all the deploys
   deploy:
     needs: [versions, build]
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        version: ${{ fromJSON(needs.versions.outputs.versions) }}
-    # One approval for every version of the run: the jobs wait on the same environment
     environment:
       name: ${{ inputs.slot == 'production' && 'Production' || 'Staging' }}
-      url: ${{ env.SITE_URL }}/${{ matrix.version }}/en/index.html
-    # The lock of Deploy Stride Docs to Azure Web App: one deploy at a time on a slot, the search indexes merge what's deployed there
+      url: ${{ env.SITE_URL }}
+    # The lock of Deploy Stride Docs to Azure Web App: Azure takes one deploy at a time on a slot, and the search indexes merge
+    # what's deployed there
     concurrency:
       group: azure-${{ inputs.slot }}
       cancel-in-progress: false
       queue: max
     steps:
-    - name: Download the version
+    - name: Download the versions
       uses: actions/download-artifact@v4
       with:
-        name: rebuild-${{ matrix.version }}
+        pattern: rebuild-*
         path: rebuild
 
-    - name: Deploy to Azure Web App
-      uses: azure/webapps-deploy@v3
-      with:
-        app-name: 'stride-doc'
-        slot-name: ${{ env.SLOT == 'production' && 'Production' || 'staging' }}
-        # Secret of the environment (Production or Staging), for its slot
-        publish-profile: ${{ secrets.AZURE_PUBLISH_PROFILE }}
-        package: rebuild/docs.zip
-        type: zip
-        # Only this version folder is replaced, files removed from the documentation are deleted from it
-        target-path: /home/site/wwwroot/${{ matrix.version }}
-        clean: true
-        restart: false
-
-    - name: Read the report
-      id: report
-      shell: bash
-      run: |
-        echo "indexes=$(jq -r '.indexes | join(" ")' rebuild/report.json)" >> "$GITHUB_OUTPUT"
-        echo "docs=$(jq -r .docs rebuild/report.json)" >> "$GITHUB_OUTPUT"
-
-    # Incremental deploy (clean: false): only these files are replaced, the rest of their folders is left untouched
-    - name: Deploy search indexes to Azure Web App
-      if: steps.report.outputs.indexes != ''
-      uses: azure/webapps-deploy@v3
-      with:
-        app-name: 'stride-doc'
-        slot-name: ${{ env.SLOT == 'production' && 'Production' || 'staging' }}
-        publish-profile: ${{ secrets.AZURE_PUBLISH_PROFILE }}
-        package: rebuild/indexes.zip
-        type: zip
-        target-path: /home/site/wwwroot
-        clean: false
-        restart: false
-
-    - name: Check the deployed files
-      shell: bash
-      run: |
-        # The deployed files can take a few seconds to show up
-        for attempt in 1 2 3 4 5 6; do
-          if curl -sf "$SITE_URL/${{ matrix.version }}/build.json" | cmp -s - rebuild/build.json; then
-            echo "$SITE_URL/${{ matrix.version }}/build.json: the one just built"
-            exit 0
-          fi
-          sleep 10
-        done
-        echo "::error::$SITE_URL/${{ matrix.version }}/build.json isn't the one just built"
-        exit 1
-
-    # The commit of the pages, as the deploy from master tags its own: git log deployed/production/4.2..master-4.2 lists what the next
-    # rebuild of 4.2 brings
-    - name: Move the tag of the version
+    # One version after the other, with the request that azure/webapps-deploy makes (OneDeploy of Kudu), since that action deploys
+    # one package per step: the version folder replaced (clean, files removed from the documentation are deleted), the search
+    # indexes the build merged (not clean: only these files). Then the check of build.json on the slot, and the tag
+    # deployed/<slot>/<version> moved to the commit of the pages, as the deploy from master tags its own:
+    # git log deployed/production/4.2..master-4.2 lists what the next rebuild of 4.2 brings. A failed version doesn't stop the others
+    - name: Deploy the versions
       shell: bash
       env:
+        # Secret of the environment (Production or Staging), for its slot
+        PUBLISH_PROFILE: ${{ secrets.AZURE_PUBLISH_PROFILE }}
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        TAG: deployed/${{ inputs.slot }}/${{ matrix.version }}
-        SHA: ${{ steps.report.outputs.docs }}
+        VERSIONS: ${{ join(fromJSON(needs.versions.outputs.versions), ' ') }}
       run: |
-        if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > /dev/null 2>&1; then
-          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" -f sha="$SHA" -F force=true > /dev/null
-        else
-          gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$SHA" > /dev/null
-        fi
-        echo "$TAG: $SHA"
-        echo "${{ matrix.version }} deployed to the **$SLOT** slot: [${{ matrix.version }}/]($SITE_URL/${{ matrix.version }}/en/index.html), tag \`$TAG\` moved to \`${SHA:0:7}\`" >> "$GITHUB_STEP_SUMMARY"
+        # The credentials azure/webapps-deploy uses: those of the MSDeploy profile, for the Kudu site of the slot
+        read -r scm user password < <(python3 -c '
+        import os, xml.etree.ElementTree as ET
+        p = next(p for p in ET.fromstring(os.environ["PUBLISH_PROFILE"]).iter("publishProfile") if p.get("publishMethod") == "MSDeploy")
+        print(p.get("publishUrl").split(":")[0], p.get("userName"), p.get("userPWD"))')
+        echo "::add-mask::$password"
 
-    # Azure Front Door caches doc.stride3d.net: without a purge, it serves the old pages until they expire
+        # Kudu answers 202 and the URL of the deployment, which ends with the status 4 (success) or 3 (failure)
+        onedeploy() { # package, target path, clean
+          local location result
+          location=$(curl -sS --fail-with-body -u "$user:$password" -X POST -T "$1" -H 'Content-Type: application/octet-stream' -D - -o /dev/null \
+            "https://$scm/api/publish?type=zip&async=true&restart=false&clean=$3&path=$2" | tr -d '\r' | sed -n 's/^location: *//Ip') || return 1
+          while [ -n "$location" ]; do
+            result=$(curl -sS --fail -u "$user:$password" "$location") || return 1
+            case $(jq -r .status <<< "$result") in
+              4) return 0 ;;
+              3) echo "::error::Kudu failed to deploy $1, see $(jq -r .log_url <<< "$result")"; return 1 ;;
+            esac
+            sleep 10
+          done
+        }
+
+        deploy() { # version
+          local version=$1 dir=rebuild/rebuild-$1 indexes docs tag
+          indexes=$(jq -r '.indexes | join(" ")' "$dir/report.json") || return 1
+          docs=$(jq -r .docs "$dir/report.json") || return 1
+          echo "Deploying $version/ to $SITE_URL"
+          onedeploy "$dir/docs.zip" "/home/site/wwwroot/$version" true || return 1
+          # What the purge of production clears
+          echo "$version $indexes" >> deployed.txt
+          if [ -n "$indexes" ]; then
+            echo "Deploying the search indexes $indexes"
+            onedeploy "$dir/indexes.zip" /home/site/wwwroot false || return 1
+          fi
+          # The deployed files can take a few seconds to show up
+          for attempt in 1 2 3 4 5 6; do
+            if curl -sf "$SITE_URL/$version/build.json" | cmp -s - "$dir/build.json"; then break; fi
+            if [ $attempt = 6 ]; then echo "::error::$SITE_URL/$version/build.json isn't the one just built"; return 1; fi
+            sleep 10
+          done
+          echo "$SITE_URL/$version/build.json: the one just built"
+          tag=deployed/$SLOT/$version
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" -f sha="$docs" -F force=true > /dev/null || return 1
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$docs" > /dev/null || return 1
+          fi
+          echo "$tag: $docs"
+          echo "- $version deployed to the **$SLOT** slot: [$version/]($SITE_URL/$version/en/index.html), tag \`$tag\` moved to \`${docs:0:7}\`" >> "$GITHUB_STEP_SUMMARY"
+        }
+
+        failed=()
+        for version in $VERSIONS; do
+          echo "::group::$version"
+          if ! deploy "$version"; then
+            failed+=("$version")
+            echo "- $version **not deployed**, see the log of the run" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "::endgroup::"
+        done
+        if [ ${#failed[@]} -gt 0 ]; then echo "::error::Not deployed: ${failed[*]}"; exit 1; fi
+
+    # Azure Front Door caches doc.stride3d.net: without a purge, it serves the old pages until they expire. Also after a failed
+    # deploy, for the versions deployed before it
     - name: Sign in to Azure
-      if: env.SLOT == 'production'
+      if: always() && env.SLOT == 'production' && hashFiles('deployed.txt') != ''
       uses: azure/login@v2
       with:
         # Variables of the Production environment: the stride-frontdoor-purge managed identity, see deployment-azure.md
@@ -286,15 +293,17 @@ jobs:
         subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
     - name: Purge the Azure Front Door cache
-      if: env.SLOT == 'production'
+      if: always() && env.SLOT == 'production' && hashFiles('deployed.txt') != ''
       shell: bash
       run: |
-        version="${{ matrix.version }}"
         latest=$(curl -sf "$SITE_URL/versions.json" | jq -r .latest)
-        # /latest/ is a rewrite of web.config: Front Door caches its pages apart from the ones of the version folder
-        paths=("/$version/*")
-        if [ "$latest" = "$version" ]; then paths+=("/latest/*"); fi
-        for index in ${{ steps.report.outputs.indexes }}; do paths+=("/$index"); done
+        paths=()
+        while read -r version indexes; do
+          paths+=("/$version/*")
+          # /latest/ is a rewrite of web.config: Front Door caches its pages apart from the ones of the version folder
+          if [ "$latest" = "$version" ]; then paths+=("/latest/*"); fi
+          for index in $indexes; do paths+=("/$index"); done
+        done < deployed.txt
         echo "Purging ${paths[*]}"
         # Front Door takes a few minutes to apply it, no need to wait
         az afd endpoint purge -g Stride3d --profile-name stride-frontdoor --endpoint-name stride-doc --content-paths "${paths[@]}" --no-wait
