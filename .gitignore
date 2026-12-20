@@ -373,3 +373,5 @@ jp_tmp/*
 /en/docfx.versioned.json
 /en/docfx.unversioned.json
 /en/_unversioned/
+# Written by Copy-VersionContent.ps1: the checkout of the older version whose pages replace those of master
+/_content.json

@@ -251,14 +251,15 @@ function Copy-EngineDocs {
     foreach ($folder in $Settings.EngineDocs) {
         $source = Join-Path $engineDocsFolder $folder
         $destination = "en/$folder"
+        # Older versions have their diagnostics in en/ (see Copy-VersionContent.ps1) and their Stride branch has no docs/ folder
+        if (-not (Test-Path $source)) {
+            Write-Warning "The main engine repository has no docs/$folder, keeping en/$folder."
+            continue
+        }
         if (Test-Path $destination) {
             Remove-Item $destination -Recurse -Force
         }
-        if (Test-Path $source) {
-            Copy-Item $source $destination -Recurse
-        } else {
-            Write-Warning "The main engine repository has no docs/$folder."
-        }
+        Copy-Item $source $destination -Recurse
     }
 }
 
@@ -352,7 +353,8 @@ function Get-CommitInfo {
 }
 
 function Get-BuildInfo {
-    # The stride-docs and stride commits the documentation is built from, shown in the footer and saved in build.json
+    # The stride-docs and stride commits the documentation is built from (and the template's for an older version), shown in the
+    # footer and saved in build.json
     $isCI = $env:GITHUB_ACTIONS -eq "true"
 
     $info = [ordered]@{
@@ -363,7 +365,14 @@ function Get-BuildInfo {
         $info.run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
     }
 
-    $info.docs = Get-CommitInfo $PSScriptRoot $(if ($isCI) { "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY" })
+    $docsUrl = if ($isCI) { "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY" }
+    $info.docs = Get-CommitInfo $PSScriptRoot $docsUrl
+    # The pages of an older version, copied by Copy-VersionContent.ps1: docs is their commit, template the one of this checkout
+    $contentFile = Join-Path $PSScriptRoot "_content.json"
+    if (Test-Path $contentFile) {
+        $info.template = $info.docs
+        $info.docs = Get-CommitInfo (Get-Content $contentFile -Raw -Encoding UTF8 | ConvertFrom-Json).path $docsUrl
+    }
     # Same location as used for the API and the architecture docs
     $stride = Get-CommitInfo (Join-Path $PSScriptRoot "..\stride") $(if ($isCI) { "https://github.com/stride3d/stride" })
     if ($stride) { $info.stride = $stride }
@@ -375,11 +384,12 @@ function Get-FooterMetadata {
     # _appFooter of docfx.json, with its <!--build-info--> placeholder replaced by the commits the documentation is built from
     param ($BuildInfo)
 
-    $links = foreach ($name in @("docs", "stride")) {
+    $labels = [ordered]@{ docs = "stride-docs"; template = "template"; stride = "stride" }
+    $links = foreach ($name in $labels.Keys) {
         $commit = $BuildInfo[$name]
         if (-not $commit) { continue }
 
-        $label = if ($name -eq "docs") { "stride-docs" } else { "stride" }
+        $label = $labels[$name]
         $title = if ($commit.branch) { " title='$($commit.branch)'" } else { "" }
         $shortCommit = $commit.commit.Substring(0, 7)
         if ($commit.url) {
