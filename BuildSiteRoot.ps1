@@ -40,10 +40,12 @@ if ($urls -notcontains $versions.latest) {
     throw "versions.json: latest version '$($versions.latest)' must be one of the docs versions ($($urls -join ', '))."
 }
 
+# Their names go into the rules of web.config. Their folders aren't checked: some, like upgrade, are only copied into en/ by
+# BuildDocs.ps1 from the stride repository (Copy-EngineDocs), which a deploy of the root files doesn't check out
 $unversioned = @($versions.unversioned)
 foreach ($section in $unversioned) {
-    if ($section -notmatch '^[A-Za-z][A-Za-z0-9-]*$' -or -not (Test-Path (Join-Path $PSScriptRoot "en/$section") -PathType Container)) {
-        throw "versions.json: unversioned section '$section' must be a folder of en/."
+    if ($section -notmatch '^[A-Za-z][A-Za-z0-9-]*$') {
+        throw "versions.json: unversioned section '$section' must be the name of a folder of en/ (letters, digits and dashes)."
     }
 }
 
