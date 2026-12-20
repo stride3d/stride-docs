@@ -4,6 +4,7 @@
 # Run it from master after a change of the template, or after a fix of the pages of an older version on its branch.
 # The version that master documents (the highest of versions.json) is deployed by Deploy Stride Docs to Azure Web App.
 name: Rebuild the older documentation versions 🔁
+run-name: Rebuild ${{ inputs.versions && format('documentation {0}', inputs.versions) || 'the older documentation versions' }} on ${{ inputs.slot }} 🔁
 
 env:
   DOCS_PATH: stride-docs
@@ -83,6 +84,12 @@ jobs:
           fi
         done
         echo "Versions: $versions"
+        # First in the summary of the run: where it deploys
+        {
+          echo "Deploys to the **$SLOT** slot, $SITE_URL, one folder per version:"
+          echo ""
+          for version in $versions; do echo "- [$version/]($SITE_URL/$version/en/index.html)"; done
+        } >> "$GITHUB_STEP_SUMMARY"
         echo "versions=$(printf '%s\n' $versions | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
 
   build:
@@ -156,6 +163,9 @@ jobs:
         }
         $report | ConvertTo-Json -Depth 5 | Set-Content "$out/report.json" -Encoding utf8NoBOM
 
+        $target = "Deploys to the **${{ env.SLOT }}** slot: [$version/](${{ env.SITE_URL }}/$version/en/index.html)"
+        if ($indexes) { $target += ', with the search indexes ' + (($indexes | ForEach-Object { "``$_``" }) -join ', ') }
+
         @(
           "### $version"
           ""
@@ -164,6 +174,8 @@ jobs:
           "| Warning | Count |"
           "| --- | --- |"
           $warnings.GetEnumerator() | ForEach-Object { "| $($_.Key) | $($_.Value) |" }
+          ""
+          $target
         ) | Add-Content $env:GITHUB_STEP_SUMMARY
       shell: pwsh
 
@@ -261,6 +273,7 @@ jobs:
           gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$SHA" > /dev/null
         fi
         echo "$TAG: $SHA"
+        echo "${{ matrix.version }} deployed to the **$SLOT** slot: [${{ matrix.version }}/]($SITE_URL/${{ matrix.version }}/en/index.html), tag \`$TAG\` moved to \`${SHA:0:7}\`" >> "$GITHUB_STEP_SUMMARY"
 
     # Azure Front Door caches doc.stride3d.net: without a purge, it serves the old pages until they expire
     - name: Sign in to Azure

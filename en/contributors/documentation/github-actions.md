@@ -220,16 +220,18 @@ The versions deployed before the archive existed (4.0 to 4.3) were archived by *
 - After a change of the template or of the build scripts, for every version (**Versions** empty: every version of `versions.json` but the highest)
 - After a fix of the pages of an older version, committed on its branch (i.e. `master-4.2`), for that version only
 
+The name of the run says the slot it deploys to, and its summary starts with that slot and the folder of each version.
+
 For each version, a build job:
 
 1. Checks out `master`, and the branch of the version next to it
 1. Runs `Copy-VersionContent.ps1`, which replaces the pages of `master` with those of the version: its `en/` except the files of the site (`template`, `docfx.json`, `toc.yml`...) and the unversioned sections, the media it has that `master` doesn't, and its `jp/`. The top bar stays the one of `master`, without the items whose section the version doesn't have
 1. Builds the version (`-Sections Versioned -Version 4.2 -ArchivedApi`), with the API reference from its [archive](#api-metadata-archive) and the code samples of its tutorials from its Stride branch
-1. Writes the number of pages and the docfx warnings by kind in the run summary, and uploads the version folder as an artifact
+1. Writes the number of pages, the docfx warnings by kind and the folder it deploys to in the run summary, and uploads the version folder as an artifact
 
 Its `build.json` has the commit of the pages as `docs`, and the commit of `master` they were built with as `template`. The footer shows both.
 
-Then a deploy job per version, which all wait for one approval of the environment and take the same lock as the deploy workflow: it deploys the version folder (`clean: true`) and the search indexes the build merged, checks `build.json` on the slot, moves the tag `deployed/<slot>/4.2` to the commit of the pages, and for production purges the Front Door cache of the version (and of `/latest/` when it's the latest version).
+Then a deploy job per version, which all wait for one approval of the environment and take the same lock as the deploy workflow: it deploys the version folder (`clean: true`) and the search indexes the build merged, checks `build.json` on the slot, moves the tag `deployed/<slot>/4.2` to the commit of the pages (both in the run summary), and for production purges the Front Door cache of the version (and of `/latest/` when it's the latest version).
 
 To go back, revert the change (of the template on `master`, or of the pages on the branch of the version) and run it again.
 
