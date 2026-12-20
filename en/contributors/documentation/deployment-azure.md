@@ -118,7 +118,7 @@ In **Debug console** → **PowerShell**, the site is in `D:\home\site\wwwroot` (
 
 ### Old Versions
 
-The documentation of 4.2 and older can't be rebuilt anymore: its toolchain (Docfx version, build scripts) is too outdated, and its branches (`master-3.0` ... `master-4.2`) don't have deployment workflows. It's frozen as deployed, and the rare fixes it needs (e.g. the version selector) are made directly on the server with Kudu.
+The documentation of 4.2 and older can't be rebuilt anymore: its toolchain (Docfx version, build scripts) is too outdated, and its branches (`master-4.0` ... `master-4.2`) don't have deployment workflows. It's frozen as deployed, and the rare fixes it needs (e.g. the version selector) are made directly on the server with Kudu.
 
 - Back up a file before editing it (e.g. `main.js.bak`), and prefer an idempotent script when the same change applies to several versions.
 - Commit the same change to the branch of the version, so that the branch keeps matching what's deployed.
