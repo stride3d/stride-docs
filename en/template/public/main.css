@@ -177,11 +177,13 @@ article img.zoomable {
     display: none;
 }
 
-/* "Last updated on" before "Edit this page" (PostProcessing-PageDates of BuildDocs.ps1), in a flex container: aligned on the text, not on the icon of the link */
+/* "Last updated on" on the left and "Edit this page" on the right (PostProcessing-PageDates of BuildDocs.ps1), in a flex container: aligned on the text, not on the icon of the link */
 .contribution {
     align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
 }
 
 .contribution .page-date {
-    margin-right: 1.5rem;
+    margin-right: auto;
 }
