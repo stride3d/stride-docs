@@ -14,20 +14,27 @@
 #   version the latest one is a change of versions.json, then a run with that version and unversioned.
 # Each folder is synced with azcopy: only the files that changed are uploaded, and the files removed from the documentation are
 # deleted. The content goes first, the rules last.
+# A push to master deploys to production the folders whose files it changes (see List the builds), a push to the branch of an older
+# version starts a run of this workflow on master for that version (see stride-docs-deploy-version.yml on the branches of the older
+# versions). Production and Staging only accept master: any other branch deploys to staging through Staging-branch.
 name: Deploy Stride Docs 🚀
-run-name: Deploy ${{ inputs.versions || 'the version' }}${{ inputs.unversioned && ' and en/' || '' }} of ${{ github.ref_name }} to ${{ inputs.slot }} 🚀
+run-name: ${{ github.event_name == 'push' && 'Deploy what master changes to production 🚀' || format('Deploy {0}{1} of {2} to {3} 🚀', inputs.versions || 'the version', inputs.unversioned && ' and en/' || '', github.ref_name, inputs.slot) }}
 
+# A push has no inputs: it deploys to production, so the slot is inputs.slot || 'production' everywhere
 env:
   DOCS_PATH: stride-docs
-  SLOT: ${{ inputs.slot }}
+  SLOT: ${{ inputs.slot || 'production' }}
   # What readers get, through Front Door: the checks run there
-  SITE_URL: ${{ inputs.slot == 'production' && 'https://doc.stride3d.net' || 'https://staging.doc.stride3d.net' }}
+  SITE_URL: ${{ (inputs.slot || 'production') == 'production' && 'https://doc.stride3d.net' || 'https://staging.doc.stride3d.net' }}
   # The static website itself, without the cache of Front Door: the search indexes are merged with what it serves
-  ORIGIN_URL: ${{ inputs.slot == 'production' && 'https://stridedocs.z5.web.core.windows.net' || 'https://stridedocsstaging.z5.web.core.windows.net' }}
-  STORAGE_ACCOUNT: ${{ inputs.slot == 'production' && 'stridedocs' || 'stridedocsstaging' }}
-  RULE_SET: ${{ inputs.slot == 'production' && 'StrideDocRules' || 'StrideDocStagingRules' }}
+  ORIGIN_URL: ${{ (inputs.slot || 'production') == 'production' && 'https://stridedocs.z5.web.core.windows.net' || 'https://stridedocsstaging.z5.web.core.windows.net' }}
+  STORAGE_ACCOUNT: ${{ (inputs.slot || 'production') == 'production' && 'stridedocs' || 'stridedocsstaging' }}
+  RULE_SET: ${{ (inputs.slot || 'production') == 'production' && 'StrideDocRules' || 'StrideDocStagingRules' }}
 
 on:
+  push:
+    branches:
+      - master
   workflow_dispatch:
     inputs:
       slot:
@@ -45,7 +52,7 @@ on:
         default: ''
         type: string
       unversioned:
-        description: 'Also deploy en/ (the unversioned sections), the site root files and the Front Door rules (production: from master only)'
+        description: 'Also deploy en/ (the unversioned sections), the site root files and the Front Door rules'
         required: true
         default: true
         type: boolean
@@ -69,10 +76,13 @@ permissions:
   contents: write  # required to move the deployed/<slot>/<section> tags and to upload to the api-metadata release
   id-token: write  # required to sign in to Azure
 
-# A newer run of the same branch and inputs to the same slot replaces the older one, also while it waits for approval
+# The runs of the same branch and inputs to the same slot wait in line, and a newer one replaces one that waits. To production,
+# a run in progress goes on: cancelled during its deploy, it would leave the site with some folders synced and old rules. The
+# pushes to master are one group: the newest compares with what production has, so it also deploys what a replaced one changed.
+# To staging, a newer run also cancels one in progress, i.e. one that waits for the approval of Staging-branch
 concurrency:
-  group: deploy-${{ inputs.slot }}-${{ github.ref_name }}-${{ inputs.versions }}-${{ inputs.unversioned }}
-  cancel-in-progress: true
+  group: deploy-${{ inputs.slot || 'production' }}-${{ github.ref_name }}-${{ inputs.versions }}-${{ inputs.unversioned }}
+  cancel-in-progress: ${{ inputs.slot == 'staging' }}
 
 jobs:
   resolve:
@@ -83,6 +93,13 @@ jobs:
       versions: ${{ steps.list.outputs.versions }}
       unversioned: ${{ steps.list.outputs.unversioned }}
     steps:
+    # The Production environment refuses the other branches too, but only at the deploy job, after the builds
+    - name: Check the branch
+      if: (inputs.slot || 'production') == 'production' && github.ref_name != 'master'
+      run: |
+        echo "::error::Production only deploys from master: deploy $GITHUB_REF_NAME to staging"
+        exit 1
+
     # Commits and trees only, of every branch: git log and git diff --name-status of any deployed commit
     - name: Checkout Stride Docs
       uses: actions/checkout@v6
@@ -99,11 +116,85 @@ jobs:
         STRIDE_BRANCH: ${{ inputs.strideBranch }}
       run: |
         highest=$(jq -r '[.docs[].url] | sort_by(split(".") | map(tonumber)) | last' versions.json)
-        case "$VERSIONS" in
-          '') versions=$highest ;;
-          all) versions=$(jq -r '[.docs[].url] | join(" ")' versions.json) ;;
-          *) versions=$VERSIONS ;;
-        esac
+        if [ "$GITHUB_EVENT_NAME" = push ]; then
+          # A push to master deploys each folder whose files changed since the commit of the build.json that production serves
+          # for it: since what's deployed rather than since the previous push, so that the changes of a push whose run failed or
+          # was replaced are deployed by the next one
+          site_files=$(pwsh -NoProfile -File Copy-VersionContent.ps1 -ListSiteFiles)
+          unversioned_sections=$(jq -r '.unversioned[]' versions.json)
+          latest=$(jq -r .latest versions.json)
+          # What a file changes: the pages of master's version (en/ and jp/), unversioned (the unversioned sections of en/, the
+          # root files and the rules), none (not deployed), or shared: every folder is built with it (the files of the site in
+          # en/, the build scripts and actions; any file not listed here)
+          kind() {
+            local top
+            case "$1" in
+              README.md|LICENSE.md|.gitignore|.gitattributes|Program.cs|Properties/*|appsettings*.json|Stride.Docs.*|*.bat|OldDocsFix.ps1) echo none ;;
+              Test-Site.ps1|site-tests.tsv) echo none ;;
+              .github/actions/*) echo shared ;;
+              .github/*) echo none ;;
+              web.config|robots.txt|BuildSiteRoot.ps1|Update-FrontDoorRules.ps1) echo unversioned ;;
+              en/*)
+                top=${1#en/}; top=${top%%/*}
+                if grep -qxF -- "$top" <<< "$site_files"; then echo shared
+                elif grep -qxF -- "$top" <<< "$unversioned_sections"; then echo unversioned
+                else echo pages; fi ;;
+              jp/*) echo pages ;;
+              *) echo shared ;;
+            esac
+          }
+          # versions.json since a commit: every build reads its versions and its unversioned sections (shared), the rest only goes
+          # to the root files (unversioned). A new latest version is also deployed (latest), as a manual run does
+          versions_kind() {
+            local old fields='[.unversioned, [.docs[].url]]'
+            old=$(git show "$1:versions.json" 2>/dev/null) || { echo shared; return; }
+            if [ "$(jq -c "$fields" <<< "$old")" != "$(jq -c "$fields" versions.json)" ]; then echo shared; return; fi
+            echo unversioned
+            if [ "$(jq -r .latest <<< "$old")" != "$latest" ]; then echo latest; fi
+          }
+          # The kinds of the files changed since a deployed commit, every kind when there's none (never deployed, or a commit
+          # this repository doesn't have anymore), no kind when it's this commit or a later one (a newer run deployed it)
+          changes() {
+            if [ -z "$1" ] || ! git cat-file -e "$1^{commit}" 2>/dev/null; then printf '%s\n' pages unversioned shared; return; fi
+            if git merge-base --is-ancestor "$GITHUB_SHA" "$1"; then return; fi
+            git diff --name-only --no-renames "$1" "$GITHUB_SHA" | while IFS= read -r file; do
+              if [ "$file" = versions.json ]; then versions_kind "$1"; else kind "$file"; fi
+            done | sort -u
+          }
+          # A field of the build.json that production serves for a folder (empty for the root)
+          deployed() { curl -sf "$ORIGIN_URL/${1}build.json" | jq -r "$2 // empty" 2>/dev/null || true; }
+          # Whether a folder has changes of one of the kinds. Not a pipe into grep -q: with pipefail, the write that follows its
+          # match would fail
+          changed() {
+            local kinds
+            kinds=$(changes "$1")
+            grep -qxE "$2" <<< "$kinds"
+          }
+
+          versions=
+          UNVERSIONED=false
+          # The kinds that deploy a version: latest too for the latest one
+          deploys() { if [ "$1" = "$latest" ]; then echo "$2|latest"; else echo "$2"; fi; }
+          # Master's version, en/ and the root files: since the commit of their pages, which is also the one of their template
+          if changed "$(deployed "$highest/" .docs.commit)" "$(deploys "$highest" 'pages|shared')"; then versions=$highest; fi
+          for folder in en/ ''; do
+            if changed "$(deployed "$folder" .docs.commit)" 'unversioned|shared'; then UNVERSIONED=true; fi
+          done
+          # The older versions: since the commit of master they were built with. A push to their branch deploys their pages
+          for version in $(jq -r '.docs[].url' versions.json); do
+            if [ "$version" != "$highest" ] && changed "$(deployed "$version/" .template.commit)" "$(deploys "$version" shared)"; then
+              versions="$versions $version"
+            fi
+          done
+          versions=${versions# }
+          echo "Changed since the deploys of production: ${versions:-no version}, $([ "$UNVERSIONED" = true ] && echo with || echo without) en/ and the root files"
+        else
+          case "$VERSIONS" in
+            '') versions=$highest ;;
+            all) versions=$(jq -r '[.docs[].url] | join(" ")' versions.json) ;;
+            *) versions=$VERSIONS ;;
+          esac
+        fi
         for version in $versions; do
           if ! jq -e --arg v "$version" 'any(.docs[]; .url == $v)' versions.json > /dev/null; then
             echo "::error::$version isn't a version of versions.json"; exit 1
@@ -112,9 +203,6 @@ jobs:
             echo "::error::$version has no branch master-$version"; exit 1
           fi
         done
-        if [ "$UNVERSIONED" = true ] && [ "$SLOT" = production ] && [ "$GITHUB_REF_NAME" != master ]; then
-          echo "::error::The unversioned sections and the site root are maintained on master: only master deploys them to production."; exit 1
-        fi
 
         # The Stride branch or tag each version documents: the highest one its branch of Stride (master-x.y once Stride has it,
         # master before), an older one its latest stable release (releases/4.2.1.2487, not a -beta), its branch when it has none
@@ -256,6 +344,8 @@ jobs:
 
   build:
     needs: resolve
+    # A push that changes no deployed file builds nothing, and the deploy job is skipped with it
+    if: needs.resolve.outputs.builds != '[]'
     name: Build ${{ matrix.name }}
     runs-on: windows-2025-vs2026
     strategy:
@@ -302,7 +392,7 @@ jobs:
       with:
         github-token: ${{ secrets.GITHUB_TOKEN }}
         # A deploy replaces the whole folder: production always gets everything
-        skip-api-building: ${{ matrix.sections == 'unversioned' || (matrix.pages == '' && inputs.slot != 'production' && inputs.skipApiBuilding) }}
+        skip-api-building: ${{ matrix.sections == 'unversioned' || (matrix.pages == '' && env.SLOT != 'production' && inputs.skipApiBuilding) }}
         stride-branch: ${{ matrix.strideRef }}
         metadata-path: ${{ matrix.pages != '' && 'content' || '' }}
         sections: ${{ matrix.sections }}
@@ -311,14 +401,14 @@ jobs:
     - name: Build the documentation
       uses: ./stride-docs/.github/actions/build-docs
       with:
-        skip-pdf-building: ${{ inputs.slot != 'production' && inputs.skipPdfBuilding }}
+        skip-pdf-building: ${{ env.SLOT != 'production' && inputs.skipPdfBuilding }}
         api-metadata: ${{ steps.setup.outputs.api-archive }}
         sections: ${{ matrix.sections }}
         version: ${{ matrix.version }}
 
     # The API metadata that the api-metadata release lacks: a production deploy uploads it there once the version is deployed
     - name: Upload the archive of the API metadata
-      if: inputs.slot == 'production' && steps.setup.outputs.api-metadata != ''
+      if: env.SLOT == 'production' && steps.setup.outputs.api-metadata != ''
       uses: actions/upload-artifact@v7
       with:
         name: api-metadata-${{ matrix.name }}
@@ -360,13 +450,13 @@ jobs:
     needs: [resolve, build]
     runs-on: ubuntu-latest
     environment:
-      # Staging-branch requires an approval: any branch can deploy to staging through it, Staging only allows master and master-*
-      name: ${{ inputs.slot == 'production' && 'Production' || (github.ref_name == 'master' || startsWith(github.ref_name, 'master-')) && 'Staging' || 'Staging-branch' }}
+      # Staging-branch requires an approval: any branch can deploy to staging through it, Production and Staging only allow master
+      name: ${{ (inputs.slot || 'production') == 'production' && 'Production' || github.ref_name == 'master' && 'Staging' || 'Staging-branch' }}
       url: ${{ env.SITE_URL }}
     # One deploy at a time on a slot: the search indexes merge what's deployed there. The others wait in line, instead of the
     # default where a new one cancels the one already waiting
     concurrency:
-      group: azure-${{ inputs.slot }}
+      group: azure-${{ inputs.slot || 'production' }}
       cancel-in-progress: false
       queue: max
     steps:

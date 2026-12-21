@@ -18,18 +18,32 @@
     The checkout of the version's branch, i.e. ..\stride-docs-4.2.
 .PARAMETER DocsPath
     The checkout of master whose pages are replaced, the default is the folder of this script.
+.PARAMETER ListSiteFiles
+    Only writes the names of the files of the site in en/, one per line, without copying anything. Every version is built with
+    them: the deploy workflow tells their changes from those of the pages of master's version with this list.
 .EXAMPLE
     .\Copy-VersionContent.ps1 -ContentPath ..\stride-docs-4.2
     .\BuildDocs.ps1 -BuildAll -Sections Versioned -Version 4.2 -ArchivedApi
 #>
 
+[CmdletBinding(DefaultParameterSetName = 'Copy')]
 param (
-    [Parameter(Mandatory)]
+    [Parameter(Mandatory, ParameterSetName = 'Copy')]
     [string]$ContentPath,
-    [string]$DocsPath
+    [Parameter(ParameterSetName = 'Copy')]
+    [string]$DocsPath,
+    [Parameter(Mandatory, ParameterSetName = 'List')]
+    [switch]$ListSiteFiles
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Files of the site rather than of a version
+$siteFiles = @('template', 'docfx.json', 'filterConfig.yml', 'languages.json', 'toc.yml', '404.md', 'favicon.ico', 'favicon.png', '.gitignore', '.nojekyll', 'media')
+if ($ListSiteFiles) {
+    $siteFiles
+    return
+}
 
 # Not a default value of the parameter: Windows PowerShell leaves $PSScriptRoot empty there
 if (-not $DocsPath) { $DocsPath = $PSScriptRoot }
@@ -49,8 +63,6 @@ if (git -C $DocsPath status --porcelain -- en jp) {
 
 $versions = Get-Content (Join-Path $DocsPath "versions.json") -Raw -Encoding UTF8 | ConvertFrom-Json
 $unversioned = @($versions.unversioned)
-# Files of the site rather than of a version
-$siteFiles = @('template', 'docfx.json', 'filterConfig.yml', 'languages.json', 'toc.yml', '404.md', 'favicon.ico', 'favicon.png', '.gitignore', '.nojekyll', 'media')
 $kept = $siteFiles + $unversioned
 
 $en = Join-Path $DocsPath "en"

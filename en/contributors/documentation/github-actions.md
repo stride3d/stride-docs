@@ -6,7 +6,7 @@ You don't need to touch these workflows to contribute content. This page is here
 
 | Workflow file | Name in the Actions tab | Trigger | Target |
 | --- | --- | --- | --- |
-| [stride-docs-deploy-azure.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-deploy-azure.yml) | Deploy Stride Docs 🚀 | Manual, from `master` | Any of the version folders (`4.5/`, `4.4/`, ...), the unversioned sections (`en/`), the root files and the Front Door rules, on the **staging** or **production** site (Azure Storage behind Azure Front Door) |
+| [stride-docs-deploy-azure.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-deploy-azure.yml) | Deploy Stride Docs 🚀 | A push to `master` or to the branch of an older version, or manual from `master` | Any of the version folders (`4.5/`, `4.4/`, ...), the unversioned sections (`en/`), the root files and the Front Door rules, on the **staging** or **production** site (Azure Storage behind Azure Front Door) |
 | [stride-docs-github.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-github.yml) | Build Stride Docs for GitHub Staging | Manual only | GitHub Pages in your own fork |
 | [stride-docs-test-build.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-test-build.yml) | Build Stride Docs - Test Build | Manual only | Nothing, build artifact only |
 
@@ -15,8 +15,8 @@ You don't need to touch these workflows to contribute content. This page is here
 ``` mermaid
 flowchart LR
     PR[Pull request] --> master[master branch]
-    master -.->|manual| WD[stride-docs-deploy-azure.yml]
-    old[master-4.4, ... branches] -->|their pages| WD
+    master -->|push, or manual| WD[stride-docs-deploy-azure.yml]
+    old[master-4.4, ... branches] -->|their pages, and a push starts a run| WD
     master -.->|manual dispatch only| WG[stride-docs-github.yml]
     master -.->|manual dispatch only| WT[stride-docs-test-build.yml]
 
@@ -36,13 +36,13 @@ With them come the rules of Azure Front Door, which serves the site: they serve 
 
 Every deploy runs from `master` and only replaces the folders it built. The version that `master` documents (the highest of `versions.json`) is built from `master`. The older versions keep their pages on their own branch (`master-4.4` for 4.4, ...), and are built with the template and scripts of `master` (see [Older versions](#older-versions)), so that every version looks the same. The root files and the rules are always deployed from `master`, with the unversioned sections, so deploying an older version never changes which version is the latest. Making a version the latest one is a change to `versions.json` followed by a deploy of that version and the unversioned sections.
 
-`master` is the default branch and the target for pull requests. **Nothing is deployed automatically**, a maintainer runs the deployment manually from the **Actions** tab, choosing the slot (staging or production), the versions, and whether to deploy the unversioned sections.
+`master` is the default branch and the target for pull requests. A push to `master`, such as a merged pull request, deploys to production what it changes, and a push to the branch of an older version deploys that version (see [Automatic deploys](#automatic-deploys)). A maintainer can also run the deployment from the **Actions** tab, choosing the slot (staging or production), the versions, and whether to deploy the unversioned sections.
 
 ## Who can run these workflows
 
 On the [stride3d/stride-docs](https://github.com/stride3d/stride-docs) repository, running a workflow requires write access, so in practice **only maintainers can trigger a deployment**. If you don't have write access you can watch the runs, read the logs and download the build artifacts, but the **Run workflow** button won't be available to you.
 
-Opening a pull request doesn't deploy anything either. None of the workflows declare a `pull_request` trigger, so your PR is reviewed from the diff and from whatever preview you provide yourself.
+Opening a pull request doesn't deploy anything either. None of the workflows declare a `pull_request` trigger, so your PR is reviewed from the diff and from whatever preview you provide yourself. Once a maintainer merges it, it's deployed to production.
 
 The Azure workflow guards its job with a repository check:
 
@@ -126,15 +126,14 @@ The Azure workflow, `stride-docs-deploy-azure.yml` (**Deploy Stride Docs**), upl
 | --- | --- | --- |
 | Storage account | `stridedocs` | `stridedocsstaging` |
 | Front Door endpoint and rule set | `stride-doc`, `StrideDocRules` | `stride-doc-staging`, `StrideDocStagingRules` |
-| GitHub environment | `Production` | `Staging` from `master` and `master-*`, `Staging-branch` from other branches |
+| GitHub environment | `Production` | `Staging` from `master`, `Staging-branch` from other branches |
 | Azure identity | `stride-frontdoor-purge` | `stride-docs-staging-deploy` |
 | URL | [doc.stride3d.net](https://doc.stride3d.net/) | [staging.doc.stride3d.net](https://staging.doc.stride3d.net/latest/en/index.html) |
 
 The deploy job signs in to Azure as the identity of its environment, with the variable `AZURE_CLIENT_ID` of that environment and the repository variables `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`. The identity trusts the jobs of that environment only (a federated credential), so GitHub stores no secret. Only jobs running in the environment can deploy:
 
-- `Production` only accepts the branches `master` and `master-*`, and has the team `stride-website-publishers` as required reviewers: a deployment waits until one of its members approves it (**Review deployments** on the run page), even when they started it themselves
-- `Staging` only accepts the branches `master` and `master-*`, without approval, since what reached them went through a pull request or an admin
-- `Staging-branch` accepts any branch, to test a branch on staging, with the same required reviewers as `Production`: a branch can change the workflow it runs, so only an approval lets it reach the staging site
+- `Production` and `Staging` only accept `master`, without approval, since what reached it went through a pull request or an admin. The branches of the older versions don't need them: their `stride-docs-deploy-version.yml` starts the run on `master`
+- `Staging-branch` accepts any branch, to test a branch on staging, and has the team `stride-website-publishers` as required reviewers: a branch can change the workflow it runs, so only an approval lets it reach the staging site. A deployment waits until one of its members approves it (**Review deployments** on the run page), even when they started it themselves
 
 For how the storage accounts, Front Door and the identities are set up, see [Deployment](deployment-azure.md).
 
@@ -150,11 +149,31 @@ The root files deploy with the unversioned sections because they depend on each 
 
 The links between the two builds don't depend on the other build (see [Generation Pipeline](documentation-generation-pipeline.md)), so a deploy of one of them links to the other like a full deploy does. A change that spans a version and the unversioned sections needs both, for example a manual page that links to a new release notes or upgrade guide page, or a page moved between them.
 
+### Automatic deploys
+
+A push to `master` deploys to production the folders whose files it changes. For each folder, the first job reads the `build.json` that production serves, and compares the commit it was built from with the pushed one. Comparing with what's deployed rather than with the previous push means that the changes of a run that failed, or that a newer push replaced, go with the next one. A folder deployed from a later commit stays as it is.
+
+| Files changed | Deploys |
+| --- | --- |
+| The pages of `en/` (outside the unversioned sections and the files of the site) and `jp/` | The version of `master` |
+| The unversioned sections, `web.config`, `robots.txt`, `BuildSiteRoot.ps1`, `Update-FrontDoorRules.ps1` | `en/`, the root files and the rules |
+| `versions.json`: its versions or its unversioned sections, which every build reads | Everything |
+| `versions.json`: `latest` | `en/`, the root files and the rules, and the new latest version |
+| `versions.json`: the other fields | `en/`, the root files and the rules |
+| The files of the site in `en/` (`template`, `docfx.json`, `toc.yml`, `media`..., see `Copy-VersionContent.ps1 -ListSiteFiles`), the build scripts, `.github/actions`, and any file not listed here | Everything: an older version compares them with the commit of `master` it was built with (`template` in its `build.json`) |
+| The workflows, `README.md`, `LICENSE.md`, `Test-Site.ps1`, `site-tests.tsv`, and the local tools (`*.bat`, `OldDocsFix.ps1`, the `Stride.Docs` project) | Nothing |
+
+A folder that production doesn't have, such as a version just added to `versions.json`, is deployed by the next push. A push that changes nothing deployed skips the build and deploy jobs.
+
+The branch of an older version has a small workflow of its own, `stride-docs-deploy-version.yml`: a push that changes its `en/` or `jp/` starts the deploy workflow on `master`, with that version and without the unversioned sections, like a manual run. The version is therefore built with the template and scripts of `master`.
+
+The API reference and the `docs/` pages of Stride (upgrade guide, diagnostics, architecture) also change with the Stride branch of the version, which doesn't push to this repository: a manual run brings them up to date.
+
 ### What a run does
 
-1. A short first job lists the builds, and writes the run summary before the deploy job waits for its approval (see [Changes of a run](#changes-of-a-run) below)
+1. A short first job lists the builds (for a push, the folders it changes), and writes the run summary (see [Changes of a run](#changes-of-a-run) below)
 1. One build job per folder, in parallel on Windows runners: each version (`-Sections Versioned`), and `en/` (`-Sections Unversioned`). The version of the branch is built from the branch, the older versions from the pages of their branch (see [Older versions](#older-versions)). Each job writes the number of HTML files and the docfx warnings by kind in the summary, and uploads its folder as an artifact
-1. One deploy job, on Linux, with one approval of the environment:
+1. One deploy job, on Linux, in the environment of the slot:
    1. With the unversioned sections, generates the root files and the rules with [`BuildSiteRoot.ps1`](documentation-generation-pipeline.md) (see [Root files](#root-files) below), and copies the 404 page of the latest version to `404.html`
    1. Merges the search indexes (see [Search index](#search-index) below)
    1. Uploads with `azcopy sync` each folder it built: only the files that changed are uploaded (it compares their MD5), and the files that the folder no longer has are deleted. The versions sync at once, then `en/`, whose search index has the pages of the latest version. Then it copies the other files alone: the search indexes of folders it didn't build, and the root files. The log has a group per folder and one for the other files, and the summary lists each folder with the time it took, usually seconds
@@ -165,13 +184,13 @@ The links between the two builds don't depend on the other build (see [Generatio
    1. Moves the tag of each deployed folder to the commit of its pages: `deployed/production/4.4` (the head of `master-4.4` that it was built from), and `deployed/production/unversioned` for the unversioned sections and the root files, or `deployed/staging/...` for staging. `git log deployed/production/4.4..master-4.4` lists what the next deploy of 4.4 brings. A plain `git fetch` doesn't move a tag you already have: update them with `git fetch --tags --force`
    1. For production, uploads the API metadata that the release didn't have (see [API metadata archive](#api-metadata-archive) below). The tags and this upload are why this workflow requests `contents: write` permission
 
-The whole deploy is one job, so a production deploy waits for one approval, and no other run deploys to the slot between the documentation and the rules. If a build fails, nothing is deployed.
+The whole deploy is one job, so no other run deploys to the slot between the documentation and the rules, and a run that needs an approval waits for one. If a build fails, nothing is deployed.
 
-The workflow deploys to a slot one run at a time, and the others wait in line. A newer run from the same branch, with the same slot and inputs, cancels the older one, also while it waits for approval, so only the latest run can be approved. To go back to an earlier version, revert it on its branch and deploy again, or re-run the older run of the workflow.
+The workflow deploys to a slot one run at a time, and the others wait in line. Of the runs from the same branch with the same slot and inputs, which includes every push to `master`, only the newest waits: it replaces an older one that hasn't started. A run to production that started goes on, since cancelled during its deploy, it would leave the site half updated. To staging, a newer run also cancels the one in progress, so only the latest run can be approved. To go back to an earlier version, revert it on its branch and deploy again, or re-run the older run of the workflow.
 
 #### Changes of a run
 
-The summary of a run lists what it changes on the slot, so that an approver can check it on the run page before **Review deployments**. For each folder the run deploys, it reads the `build.json` that the storage account serves for it, and gives:
+The summary of a run lists what it changes on the slot, on the run page, before the deploy job starts (and before **Review deployments**, for an approval). For each folder the run deploys, it reads the `build.json` that the storage account serves for it, and gives:
 
 - The commit and run that deployed it, and the Stride commits since its Stride commit, which change the API and the architecture pages
 - A link to the comparison of the two commits on GitHub
@@ -223,10 +242,10 @@ A tag doesn't move, so an older version compiles Stride once per release; the ve
 
 ## Older versions
 
-The versions below the one of `master` are built with the template, scripts and docfx of `master`, so that a change of the template reaches all of them. Deploy them from `master`:
+The versions below the one of `master` are built with the template, scripts and docfx of `master`, so that a change of the template reaches all of them. They're deployed from `master` (see [Automatic deploys](#automatic-deploys)):
 
-- After a change of the template or of the build scripts, for every version (**Versions** `all`)
-- After a fix of the pages of an older version, committed on its branch (i.e. `master-4.2`), for that version only (**Versions** `4.2`)
+- After a change of the template or of the build scripts, every version: by the push to `master`, or by a manual run with **Versions** `all`
+- After a fix of the pages of an older version, committed on its branch (i.e. `master-4.4`), that version only: by the push to its branch, or by a manual run with **Versions** `4.4`
 
 The build job of an older version:
 
@@ -238,7 +257,7 @@ Its `build.json` has the commit of the pages as `docs`, the commit of `master` t
 
 The Japanese translation follows the English pages of 4.0 and 4.1 only: the `LastVersion` of Japanese in `languages.json`, 4.1, stops its build after that version, and the Front Door rules redirect the `jp/` pages of the later versions to their English ones.
 
-The branches of the older versions have no deployment workflow: a run started from a branch runs the workflow file of that branch, which would bring their old template and scripts back.
+The branches of the older versions don't have the deploy workflow: a run started from a branch runs the workflow file of that branch, which would bring their old template and scripts back. The `stride-docs-deploy-version.yml` of a branch only starts the one of `master`.
 
 ## GitHub Pages workflow
 
@@ -276,7 +295,7 @@ Use it when you want to confirm that a change actually builds, particularly one 
 1. Click **Run workflow**, choose the branch, adjust the inputs if needed, and confirm
 
 > [!CAUTION]
-> Deploy from `master`. Running the deploy from a feature branch with the **production** slot would build that branch's content and template and publish them straight to [doc.stride3d.net](https://doc.stride3d.net/), replacing the folders it builds (after the approval of the `Production` environment). To try a branch, deploy it to **staging**.
+> Deploy from `master`: the `Production` environment only accepts `master`. To try another branch, deploy it to **staging**.
 
 ## Related pages
 

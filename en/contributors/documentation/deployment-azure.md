@@ -61,7 +61,7 @@ After a deploy, the workflow moves the tag of each folder, i.e. `deployed/produc
    }
    ```
 
-The key is a secret of the environments rather than of the repository, so that only the deploy job can read it, after the approval of Production or Staging-branch. Each run turns it into a token limited to `stride-docs` that expires within an hour. Without `STRIDE_DOCS_DEPLOY_CLIENT_ID`, the workflow moves the tags with `GITHUB_TOKEN`, which fails on such a commit.
+The key is a secret of the environments rather than of the repository, so that only the deploy job can read it, once its environment accepts the run: from `master` for Production and Staging, after an approval for Staging-branch. Each run turns it into a token limited to `stride-docs` that expires within an hour. Without `STRIDE_DOCS_DEPLOY_CLIENT_ID`, the workflow moves the tags with `GITHUB_TOKEN`, which fails on such a commit.
 
 ### Front Door rules
 

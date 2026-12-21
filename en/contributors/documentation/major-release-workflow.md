@@ -2,7 +2,7 @@
 
 Assuming the transition is from version `4.1` to `4.2`, and that the Stride source code has been updated to the corresponding .NET version, follow these steps. Note that some steps can be executed at a later stage if needed.
 
-Before starting, create the `master-4.1` branch from `master`: it keeps the pages of `4.1` once `master` documents `4.2`. On it, delete `.github/workflows/stride-docs-deploy-azure.yml`: once `master` documents `4.2`, **Deploy Stride Docs** deploys `4.1` from `master` (**Versions** `4.1`), with the template of `master` (see [Older versions](github-actions.md#older-versions)), and a deploy from `master-4.1` would bring back its template of that time.
+Before starting, create the `master-4.1` branch from `master`: it keeps the pages of `4.1` once `master` documents `4.2`. On it, delete `.github/workflows/stride-docs-deploy-azure.yml`: once `master` documents `4.2`, **Deploy Stride Docs** deploys `4.1` from `master` (**Versions** `4.1`), with the template of `master` (see [Older versions](github-actions.md#older-versions)), and a deploy from `master-4.1` would bring back its template of that time. Then copy `.github/workflows/stride-docs-deploy-version.yml` from the branch of an older version (i.e. `master-4.0`): a push to the pages of `master-4.1` then deploys `4.1`.
 
 The documentation doesn't have to start `4.2` when Stride does. Once Stride has its `master-4.1` branch, the version of `master`, still `4.1`, takes its API from that branch instead of Stride's `master`, which has moved on to `4.2`. Once `master` documents `4.2`, it takes Stride's `master`, and `4.1` its latest stable release, `releases/4.1.*` (its branch while it has none). See [API metadata archive](github-actions.md#api-metadata-archive).
 
