@@ -23,7 +23,7 @@ The documentation doesn't have to start `4.2` when Stride does. Once Stride has 
    - The highest version of `versions.json` is the one built from the branch
 1. For GitHub Actions deployment update `*.yml` files in the `.github\workflows\` folder
    - `dotnet-version:` Update to the related .NET version
-1. Run **Deploy Stride Docs** from `master` with the `staging` slot, and check the [staging site](https://stride-doc-staging-fgg4e0a6h7c6hvcb.z01.azurefd.net/4.2/en/)
+1. Run **Deploy Stride Docs** from `master` with the `staging` slot, and check the [staging site](https://staging.doc.stride3d.net/4.2/en/)
 1. ⚠️ Run it again with the `production` slot. The `4.2` folder is deployed next to the other versions, `4.2 (beta)` appears in the version selector, `latest` still serves `4.1`, and the Stride Launcher can already load the release notes of `4.2`
 
 Once `4.2` is released:
