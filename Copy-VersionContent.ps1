@@ -48,8 +48,7 @@ if (git -C $DocsPath status --porcelain -- en jp) {
 }
 
 $versions = Get-Content (Join-Path $DocsPath "versions.json") -Raw -Encoding UTF8 | ConvertFrom-Json
-# ReleaseNotes is the name of release-notes before 4.4: web.config redirects it to /en/ too
-$unversioned = @($versions.unversioned) + 'ReleaseNotes'
+$unversioned = @($versions.unversioned)
 # Files of the site rather than of a version
 $siteFiles = @('template', 'docfx.json', 'filterConfig.yml', 'languages.json', 'toc.yml', '404.md', 'favicon.ico', 'favicon.png', '.gitignore', '.nojekyll', 'media')
 $kept = $siteFiles + $unversioned
