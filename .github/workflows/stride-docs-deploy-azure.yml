@@ -20,8 +20,6 @@ run-name: Deploy ${{ inputs.versions || 'the version' }}${{ inputs.unversioned &
 env:
   DOCS_PATH: stride-docs
   SLOT: ${{ inputs.slot }}
-  # Tag of the GitHub release created for production deployments
-  VERSION: "2.0.0.${{ github.run_number }}"
   # What readers get, through Front Door: the checks run there
   SITE_URL: ${{ inputs.slot == 'production' && 'https://doc.stride3d.net' || 'https://stride-doc-staging-fgg4e0a6h7c6hvcb.z01.azurefd.net' }}
   # The static website itself, without the cache of Front Door: the search indexes are merged with what it serves
@@ -68,7 +66,7 @@ on:
         type: string
 
 permissions:
-  contents: write  # required to create releases and move the deployed/<slot>/<section> tags
+  contents: write  # required to move the deployed/<slot>/<section> tags and to upload to the api-metadata release
   id-token: write  # required to sign in to Azure
 
 # A newer run of the same branch and inputs to the same slot replaces the older one, also while it waits for approval
@@ -574,14 +572,3 @@ jobs:
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       shell: pwsh
-
-    # --target: a draft has no tag yet, and publishing it would otherwise tag the head of master at that time
-    - name: Create GitHub Release
-      if: env.SLOT == 'production'
-      shell: bash
-      env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        VERSIONS: ${{ needs.resolve.outputs.versions }}
-      run: |
-        deployed="$VERSIONS$([ "${{ needs.resolve.outputs.unversioned }}" = true ] && echo ' en/ and the site root')"
-        gh release create "$VERSION" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" --notes "Documentation deployed from $GITHUB_REF_NAME: $deployed" --draft

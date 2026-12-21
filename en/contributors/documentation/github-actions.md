@@ -162,8 +162,7 @@ The links between the two builds don't depend on the other build (see [Generatio
    1. For production, purges the Front Door cache of what it deployed: the version folders (i.e. `/4.4/*`), or everything with the unversioned sections or the latest version, whose rules and 404 page reach every path
    1. Checks the site through Front Door with `Test-Site.ps1`, which makes the requests of `site-tests.tsv` (redirects, headers, pages). Front Door takes a few minutes to apply a purge, and up to 45 minutes to apply new rules, so the failed checks are made again every minute until then
    1. Moves the tag of each deployed folder to the commit of its pages: `deployed/production/4.4` (the head of `master-4.4` that it was built from), and `deployed/production/unversioned` for the unversioned sections and the root files, or `deployed/staging/...` for staging. `git log deployed/production/4.4..master-4.4` lists what the next deploy of 4.4 brings. A plain `git fetch` doesn't move a tag you already have: update them with `git fetch --tags --force`
-   1. For production, uploads the API metadata that the release didn't have (see [API metadata archive](#api-metadata-archive) below)
-   1. For production, creates a **draft** GitHub Release `2.0.0.<run number>` on the commit just built, so that publishing it tags that commit. The release and the tags are why this workflow requests `contents: write` permission
+   1. For production, uploads the API metadata that the release didn't have (see [API metadata archive](#api-metadata-archive) below). The tags and this upload are why this workflow requests `contents: write` permission
 
 The whole deploy is one job, so a production deploy waits for one approval, and no other run deploys to the slot between the documentation and the rules. If a build fails, nothing is deployed.
 
