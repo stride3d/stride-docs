@@ -23,6 +23,9 @@
     The archive to write, the default is api-metadata-<version>.zip in the current folder.
 .PARAMETER Upload
     Uploads the archive to the api-metadata release of stride-docs with the GitHub CLI, replacing the asset of the version.
+.PARAMETER UploadOnly
+    Uploads the archive of OutputPath written earlier (i.e. by the build job of a deploy, which the deploy job uploads), without
+    writing it.
 .EXAMPLE
     .\Save-ApiMetadata.ps1 -Version 4.4 -Upload
 #>
@@ -33,7 +36,8 @@ param (
     [string]$DocsPath = $PSScriptRoot,
     [string]$StridePath,
     [string]$OutputPath,
-    [switch]$Upload
+    [switch]$Upload,
+    [switch]$UploadOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -41,6 +45,24 @@ $ErrorActionPreference = 'Stop'
 if (-not $StridePath) { $StridePath = Join-Path $DocsPath '..\stride' }
 if (-not $OutputPath) { $OutputPath = Join-Path (Get-Location) "api-metadata-$Version.zip" }
 $OutputPath = [System.IO.Path]::GetFullPath($OutputPath)
+
+function Publish-Archive {
+    $repository = if ($env:GITHUB_REPOSITORY) { $env:GITHUB_REPOSITORY } else { 'stride3d/stride-docs' }
+    gh release view api-metadata --repo $repository *> $null
+    if ($LASTEXITCODE -ne 0) {
+        gh release create api-metadata --repo $repository --target master --prerelease --latest=false --title 'API metadata' `
+            --notes 'The API metadata of each documentation version, which docfx metadata generates from the Stride sources: BuildDocs.ps1 -ArchivedApi builds a version again from it, without compiling Stride. See Save-ApiMetadata.ps1.'
+        if ($LASTEXITCODE -ne 0) { throw "Couldn't create the api-metadata release of $repository." }
+    }
+    gh release upload api-metadata $OutputPath --repo $repository --clobber
+    if ($LASTEXITCODE -ne 0) { throw "Couldn't upload $OutputPath to the api-metadata release of $repository." }
+    Write-Host "Uploaded to https://github.com/$repository/releases/tag/api-metadata"
+}
+
+if ($UploadOnly) {
+    Publish-Archive
+    return
+}
 
 $api = Join-Path $DocsPath 'en/api'
 if (-not (Test-Path (Join-Path $api '.manifest'))) {
@@ -96,15 +118,4 @@ try {
 }
 Write-Host "$OutputPath`: $($files.Count) files, $([math]::Round((Get-Item $OutputPath).Length / 1MB, 1)) MB"
 
-if ($Upload) {
-    $repository = if ($env:GITHUB_REPOSITORY) { $env:GITHUB_REPOSITORY } else { 'stride3d/stride-docs' }
-    gh release view api-metadata --repo $repository *> $null
-    if ($LASTEXITCODE -ne 0) {
-        gh release create api-metadata --repo $repository --target master --prerelease --latest=false --title 'API metadata' `
-            --notes 'The API metadata of each documentation version, which docfx metadata generates from the Stride sources: BuildDocs.ps1 -ArchivedApi builds a version again from it, without compiling Stride. See Save-ApiMetadata.ps1.'
-        if ($LASTEXITCODE -ne 0) { throw "Couldn't create the api-metadata release of $repository." }
-    }
-    gh release upload api-metadata $OutputPath --repo $repository --clobber
-    if ($LASTEXITCODE -ne 0) { throw "Couldn't upload $OutputPath to the api-metadata release of $repository." }
-    Write-Host "Uploaded to https://github.com/$repository/releases/tag/api-metadata"
-}
+if ($Upload) { Publish-Archive }

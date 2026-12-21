@@ -2,7 +2,7 @@
 
 Assuming the transition is from version `4.1` to `4.2`, and that the Stride source code has been updated to the corresponding .NET version, follow these steps. Note that some steps can be executed at a later stage if needed.
 
-Before starting, create the `master-4.1` branch from `master`: it keeps the pages of `4.1` once `master` documents `4.2`. On it, delete `.github/workflows/stride-docs-deploy-azure.yml`: once `master` documents `4.2`, **Rebuild the older documentation versions** deploys `4.1` from `master`, with the template of `master` (see [Older versions](github-actions.md#older-versions)), and a deploy from `master-4.1` would bring back its template of that time.
+Before starting, create the `master-4.1` branch from `master`: it keeps the pages of `4.1` once `master` documents `4.2`. On it, delete `.github/workflows/stride-docs-deploy-azure.yml`: once `master` documents `4.2`, **Deploy Stride Docs** deploys `4.1` from `master` (**Versions** `4.1`), with the template of `master` (see [Older versions](github-actions.md#older-versions)), and a deploy from `master-4.1` would bring back its template of that time.
 
 1. Update `manual\install-and-update\requirements.md` to reflect the new .NET version references
 1. Create `release-notes\4.2.md` with the release notes for version `4.2`
@@ -21,16 +21,15 @@ Before starting, create the `master-4.1` branch from `master`: it keeps the page
    - The highest version of `versions.json` is the one built from the branch
 1. For GitHub Actions deployment update `*.yml` files in the `.github\workflows\` folder
    - `dotnet-version:` Update to the related .NET version
-1. Run **Deploy Stride Docs to Azure Web App** from `master` with the `staging` slot, and check the [staging environment](https://stride-doc-staging.azurewebsites.net/4.2/en/)
+1. Run **Deploy Stride Docs** from `master` with the `staging` slot, and check the [staging site](https://stride-doc-staging-fgg4e0a6h7c6hvcb.z01.azurefd.net/4.2/en/)
 1. ⚠️ Run it again with the `production` slot. The `4.2` folder is deployed next to the other versions, `4.2 (beta)` appears in the version selector, `latest` still serves `4.1`, and the Stride Launcher can already load the release notes of `4.2`
 
 Once `4.2` is released:
 
 1. Edit `versions.json`: set `latest` to `4.2`, and rename it from `4.2 (beta)` to `4.2`
-1. Run **Deploy Stride Docs to Azure Web App** from `master` with the `production` slot and **Sections** `unversioned`. `/latest/` now serves `4.2`, and the search of the unversioned pages finds the pages of `4.2`, without rebuilding any version
-1. It might take up to 24 hours for the CDN to refresh. The best approach is to contact the core contributors and request a CDN reset
+1. Run **Deploy Stride Docs** from `master` with the `production` slot, **Versions** `4.2` and **Unversioned**. `/latest/` now serves `4.2`, and the search of the unversioned pages finds the pages of `4.2`. The deploy purges the Front Door cache, and checks the site until Front Door has the new rules (up to 45 minutes)
 
-Rebuilding `4.1` later (a fix committed on `master-4.1`, or a new template on `master`) only replaces the `4.1` folder, it doesn't change `versions.json`, `web.config` or `/latest/`.
+Rebuilding `4.1` later (a fix committed on `master-4.1`, or a new template on `master`) only replaces the `4.1` folder, it doesn't change `versions.json`, the rules or `/latest/` (leave **Unversioned** off).
 
 ## Other locations to update
 

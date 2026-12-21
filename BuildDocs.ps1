@@ -22,9 +22,6 @@
 .PARAMETER Sections
     Which of the two builds to run: All (default), Versioned (the folder of the version, i.e. _site/4.4) or Unversioned
     (the sections of versions.json that aren't versioned, _site/en). Unversioned builds neither the API nor other languages.
-.PARAMETER SearchIndexSite
-    The site the documentation is deployed to, i.e. https://stride-doc-staging.azurewebsites.net: the search indexes take the
-    half that isn't built here from it (see Merge-SearchIndex). Without it, they only hold what is built.
 .PARAMETER ApiMetadata
     An archive of the API metadata written by Save-ApiMetadata.ps1, a path or a URL: the API documentation is built from it,
     without generating the metadata from the Stride sources.
@@ -58,7 +55,6 @@ param (
     [string]$Version = $((Get-Content $PSScriptRoot\versions.json -Raw -Encoding UTF8 | ConvertFrom-Json).docs | ForEach-Object { $_.url } | Sort-Object { [version]$_ } -Descending | Select-Object -First 1),
     [ValidateSet('All', 'Versioned', 'Unversioned')]
     [string]$Sections = 'All',
-    [string]$SearchIndexSite,
     [string]$ApiMetadata,
     [switch]$ArchivedApi
 )
@@ -628,111 +624,10 @@ function Copy-ReleaseNotesMarkdown {
     }
 }
 
-function Read-SearchIndex {
-    # The pages of a search index (a file of _site, or a URL of the deployed site) in one half of the documentation:
-    # Versioned or Unversioned. $null when the deployed site doesn't have it.
-    param ([string]$Path, [ValidateSet('Versioned', 'Unversioned')][string]$Half)
-
-    $file = $Path
-    if ($Path -match '^https?://') {
-        Write-Host "Reading the $($Half.ToLower()) pages of $Path"
-        $file = [System.IO.Path]::GetTempFileName()
-        try {
-            # Into a file: Windows PowerShell decodes a response without charset as ISO-8859-1
-            Invoke-WebRequest $Path -OutFile $file -UseBasicParsing
-        } catch {
-            Remove-Item $file
-            if ($_.Exception.Response.StatusCode -ne [System.Net.HttpStatusCode]::NotFound) { throw }
-            Write-Warning "$Path doesn't exist: the search indexes won't have its $($Half.ToLower()) pages."
-            return $null
-        }
-    }
-
-    $index = Get-Content $file -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($file -ne $Path) { Remove-Item $file }
-
-    $pages = [ordered]@{}
-    foreach ($property in $index.PSObject.Properties) {
-        # The 404 and home pages are different in each build
-        if (@('404.html', 'index.html') -contains $property.Name) { continue }
-        if ((Test-InUnversionedSection $property.Name) -eq ($Half -eq 'Unversioned')) {
-            $pages[$property.Name] = $property.Value
-        }
-    }
-    return $pages
-}
-
-function Write-SearchIndex {
-    param ([string]$Path, [object[]]$Halves)
-
-    Write-Host "Writing $Path"
-    $merged = [ordered]@{}
-    foreach ($half in $Halves | Where-Object { $_ }) {
-        foreach ($key in $half.Keys) { $merged[$key] = $half[$key] }
-    }
-    $directory = Join-Path $PSScriptRoot (Split-Path $Path)
-    New-Item -ItemType Directory -Force -Path $directory | Out-Null
-    [System.IO.File]::WriteAllText((Join-Path $directory (Split-Path $Path -Leaf)), ($merged | ConvertTo-Json -Depth 5 -Compress), [System.Text.UTF8Encoding]::new($false))
-}
-
-function Merge-SearchIndex {
-    # Each search index has the pages of both builds: its keys are paths from the root of a build, so it works from both (links
-    # to the other build go through the redirects of web.config). They're the same paths in every version, so an index has the
-    # versioned pages of a single version:
-    # - <version>/en/index.json: that version, and the unversioned pages
-    # - /en/index.json, and <latest>/en/index.json: latest, where its results open without ?v= (keepReaderVersion in main.js),
-    #   and the unversioned pages
-    # The half that isn't built comes from the deployed site (-SearchIndexSite). The index of a folder that isn't built is
-    # written alone (i.e. _site/en/index.json), for the deploy to update it without the rest of its folder.
-    Write-Host -ForegroundColor Yellow "Merging the search indexes of the versioned and unversioned documentation..."
-    Write-Host ""
-
-    # The progress bar of Windows PowerShell slows down downloads a lot
-    $ProgressPreference = 'SilentlyContinue'
-    # The unversioned sections deploy with the root files: their build has the versions.json the site gets. A version deployed
-    # alone takes the deployed one, as its branch's can be older
-    $latest = $versionsJson.latest
-    if ($SearchIndexSite -and -not $buildUnversioned) {
-        $latest = (Invoke-RestMethod "$SearchIndexSite/versions.json" -UseBasicParsing).latest
-    }
-    $versionIndex = "$($Settings.SiteDirectory)/en/index.json"
-    $unversionedIndex = "$($Settings.UnversionedDirectory)/index.json"
-    $latestIndex = "$($Settings.WebDirectory)/$latest/en/index.json"
-    $isLatest = $Settings.Version -eq $latest
-
-    $unversionedPages = $null
-    if ($buildUnversioned) {
-        $unversionedPages = Read-SearchIndex $unversionedIndex Unversioned
-    } elseif ($SearchIndexSite) {
-        $unversionedPages = Read-SearchIndex "$SearchIndexSite/en/index.json" Unversioned
-    }
-
-    $latestPages = $null
-    if ($buildVersioned) {
-        $versionPages = Read-SearchIndex $versionIndex Versioned
-        Write-SearchIndex $versionIndex $versionPages, $unversionedPages
-        # Without a deployed site, the version built is the only one
-        if ($isLatest -or -not $SearchIndexSite) { $latestPages = $versionPages }
-    }
-
-    if (-not $buildUnversioned) {
-        # The deployed /en/index.json gets the versioned pages of latest just built
-        if ($isLatest -and $SearchIndexSite -and $unversionedPages) { Write-SearchIndex $unversionedIndex $latestPages, $unversionedPages }
-        return
-    }
-
-    if (-not $latestPages -and $SearchIndexSite) {
-        $latestPages = Read-SearchIndex "$SearchIndexSite/$latest/en/index.json" Versioned
-        # The deployed <latest>/en/index.json gets the unversioned pages just built
-        if ($latestPages) { Write-SearchIndex $latestIndex $latestPages, $unversionedPages }
-    }
-    Write-SearchIndex $unversionedIndex $latestPages, $unversionedPages
-}
-
 function Copy-ExtraItems {
 
     # versions.json, web.config and robots.txt are shared by all versions
-    # (they're useful locally, but only deployed from master, by sections root or all of stride-docs-deploy-azure.yml)
+    # (they're useful locally: the deploy generates them again from master, with the unversioned sections)
     & "$PSScriptRoot/BuildSiteRoot.ps1" -OutputDirectory $Settings.WebDirectory
 
     if ($buildUnversioned) { Copy-ReleaseNotesMarkdown }
@@ -1264,7 +1159,8 @@ if ($isEnLanguage -or $isAllLanguages)
        PostProcessing-LinksToVersionedDocs
    }
 
-   Merge-SearchIndex
+   # The deploy merges them again with the half of the site that it doesn't deploy
+   & "$PSScriptRoot/Merge-SearchIndex.ps1" -Path $Settings.WebDirectory
 
    Copy-ExtraItems
 }
