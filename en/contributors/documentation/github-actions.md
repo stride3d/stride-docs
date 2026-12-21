@@ -93,7 +93,7 @@ Step by step:
 1. **Install DocFX** as a global tool, at a specific version (see [Upgrading Docfx](docfx.md#upgrading-docfx))
 1. **Build the documentation** by running `build-all.bat`, which drives `BuildDocs.ps1` in non-interactive mode and writes the result into `_site`
 
-Every build is traceable back to its sources: the footer of each page links to the stride-docs and stride commits it was built from, and `build.json` in the version folder (i.e. [/4.4/build.json](https://doc.stride3d.net/4.4/build.json)) and in `/en/` lists them with their branches, the build date and the GitHub Actions run. The deploy also writes one for the root files, `/build.json`, with the stride-docs commit only.
+Every build is traceable back to its sources: `build.json` in the version folder (i.e. [/4.4/build.json](https://doc.stride3d.net/4.4/build.json)) and in `/en/` lists the stride-docs and stride commits it was built from, with their branches, the build date and the GitHub Actions run. The footer of each page links to it. The commits stay out of the pages, so that a page doesn't change while its sources don't, and the deploy only uploads the pages that changed. The deploy also writes one for the root files, `/build.json`, with the stride-docs commit only.
 
 For what happens inside that last step, languages, versions, API metadata and the post-processing passes, see [Generation Pipeline](documentation-generation-pipeline.md).
 
