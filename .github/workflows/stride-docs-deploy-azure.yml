@@ -122,18 +122,20 @@ jobs:
         fi
 
         # One build per version, and one for en/
-        builds=$(for version in $versions; do
-          if [ "$version" = "$highest" ]; then
-            jq -nc --arg v "$version" --argjson archived "$ARCHIVED_API" --arg stride "$STRIDE_BRANCH" \
-              '{name: $v, sections: "versioned", version: $v, pages: "", archivedApi: $archived, strideBranch: $stride}'
-          else
-            jq -nc --arg v "$version" '{name: $v, sections: "versioned", version: $v, pages: "master-\($v)", archivedApi: true, strideBranch: "master-\($v)"}'
+        builds=$({
+          for version in $versions; do
+            if [ "$version" = "$highest" ]; then
+              jq -nc --arg v "$version" --argjson archived "$ARCHIVED_API" --arg stride "$STRIDE_BRANCH" \
+                '{name: $v, sections: "versioned", version: $v, pages: "", archivedApi: $archived, strideBranch: $stride}'
+            else
+              jq -nc --arg v "$version" '{name: $v, sections: "versioned", version: $v, pages: "master-\($v)", archivedApi: true, strideBranch: "master-\($v)"}'
+            fi
+          done
+          if [ "$UNVERSIONED" = true ]; then
+            jq -nc --arg v "$highest" --arg stride "$STRIDE_BRANCH" \
+              '{name: "en", sections: "unversioned", version: $v, pages: "", archivedApi: false, strideBranch: $stride}'
           fi
-        done
-        if [ "$UNVERSIONED" = true ]; then
-          jq -nc --arg v "$highest" --arg stride "$STRIDE_BRANCH" \
-            '{name: "en", sections: "unversioned", version: $v, pages: "", archivedApi: false, strideBranch: $stride}'
-        fi | jq -sc .)
+        } | jq -sc .)
         echo "Builds: $builds"
         {
           echo "builds=$builds"
