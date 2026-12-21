@@ -1,0 +1,32 @@
+# A push to the pages of this version starts the deploy workflow of master, for this version only: it builds the pages of this branch
+# with master's template and scripts, see "Automatic deploys" in en/contributors/documentation/github-actions.md on master. This
+# branch has no deploy workflow of its own, which would bring its old template back.
+# The same file works on the branch of any older version (master-x.y): it takes the version from the name of the branch. It relies on
+# the file name and the inputs of stride-docs-deploy-azure.yml on master (slot, versions, unversioned).
+name: Deploy this version 🚀
+
+on:
+  push:
+    branches:
+      - 'master-*'
+    # What Copy-VersionContent.ps1 takes from the branch of a version
+    paths:
+      - 'en/**'
+      - 'jp/**'
+
+permissions:
+  actions: write  # required to start a workflow; GITHUB_TOKEN can start workflow_dispatch runs
+
+jobs:
+  dispatch:
+    if: github.repository == 'stride3d/stride-docs'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Start the deploy workflow on master
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        version=${GITHUB_REF_NAME#master-}
+        gh workflow run stride-docs-deploy-azure.yml -R "$GITHUB_REPOSITORY" --ref master \
+          -f slot=production -f versions="$version" -f unversioned=false
+        echo "Started the deploy of $version: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/stride-docs-deploy-azure.yml" >> "$GITHUB_STEP_SUMMARY"
