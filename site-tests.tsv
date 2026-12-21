@@ -1,0 +1,62 @@
+# Requests that Test-Site.ps1 makes on the site, without following redirects.
+# Columns, separated by tabs: path, status, then optionally the end of the Location header (* when it doesn't matter) and response
+# headers separated by "; ". {latest} is the latest version of versions.json, {cache-control} the Cache-Control of the slot.
+/	302	/latest/en/
+/latest	302	/latest/en/
+/latest/	302	/latest/en/
+/latest/en/index.html	200	*	Access-Control-Allow-Origin: *; Cache-Control: {cache-control}; Content-Type: text/html
+/latest/manual/index.html	302	/latest/en/manual/index.html
+/LATEST/Manual/index.html	302	/en/Manual/index.html
+/latest/en/manual	301	/latest/en/manual/
+/versions.json	200	*	Content-Type: application/json
+/robots.txt	200
+/web.config	404
+# A version: its files, the folder slash, the language added
+/{latest}/en/	200
+/{latest}/en	301	/{latest}/en/
+/{latest}/	302	/{latest}/en/
+/{latest}	302	/{latest}/en/
+/{latest}/build.json	200	*	Content-Type: application/json
+/{latest}/studio_getting_started_links.txt	302	/{latest}/en/studio_getting_started_links.txt
+/{latest}/manual/index.html	302	/{latest}/en/manual/index.html
+/{latest}/en/manual/index.html	200
+/{latest}/en/toc.json	200	*	Content-Type: application/json
+/{latest}/en/xrefmap.yml	200
+/{latest}/en/does-not-exist.html	404
+/4.4/en/index.html	200
+/4.0/en/index.html	200
+# Versions without a folder go to latest
+/3.0/en/manual/index.html	302	/latest/en/manual/index.html
+/2.1/manual/index.html	302	/latest/en/manual/index.html
+/9.9/en/	302	/latest/en/
+# The unversioned sections, from any version, with or without the language. A redirect that keeps the end of the path loses its
+# trailing slash (Front Door joins the segments without it): the folder slash rule adds it back with a second redirect
+/en/contributors/index.html	200
+/en/upgrade/	200
+/en/contributors	301	/en/contributors/
+/4.3/en/contributors/index.html	302	/en/contributors/index.html?v=4.3
+/4.3/contributors/	302	/en/contributors?v=4.3
+/en/contributors?v=4.3	301	/en/contributors/?v=4.3
+/latest/en/community-resources/index.html	302	/en/community-resources/index.html
+/latest/community-resources/	302	/en/community-resources
+/4.2/jp/upgrade/	302	/en/upgrade?v=4.2
+# Any other path of /en/ is versioned: latest has it
+/en/	302	/latest/en/
+/en/manual/index.html	302	/latest/en/manual/index.html
+/en/toc.json	200
+/en/index.json	200
+# The release notes: the page of a version, the ReleaseNotes/ folder of 4.3 and older, and the markdown of Stride Launcher 5.x
+/en/release-notes/{latest}.html	200
+/en/release-notes/{latest}.md	200	*	Content-Type: text/plain
+/4.3/en/release-notes	302	/en/release-notes/4.3.html?v=4.3
+/4.3/en/ReleaseNotes/index.html	302	/en/release-notes/4.3.html?v=4.3
+/4.3/ReleaseNotes/	302	/en/release-notes/4.3.html?v=4.3
+/latest/en/release-notes/	302	/en/release-notes/{latest}.html
+/latest/en/ReleaseNotes/ReleaseNotes.html	302	/en/release-notes/{latest}.html
+/4.4/ReleaseNotes/ReleaseNotes.md	302	/en/release-notes/4.4.md
+/4.4/en/ReleaseNotes/ReleaseNotes.md	302	/en/release-notes/4.4.md
+/4.4/ReleaseNotes/media/a.png	302	/en/release-notes/media/a.png
+/4.0/en/API/toc.html	301	/4.0/en/api/toc.html
+/latest/jp/Manual/index.html	301	/latest/jp/manual/index.html
+/4.2/en/Tutorials/	301	/4.2/en/tutorials/
+/{latest}/en/api/Stride.Engine.Entity.html	200
