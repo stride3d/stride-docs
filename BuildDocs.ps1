@@ -91,6 +91,24 @@ $Settings = [PSCustomObject]@{
 
 # To Do fix, GitHub references, fix sitemap links to latest/en/
 
+function Start-LogGroup {
+    # A phase that the log of GitHub Actions folds: groups can't be nested, so a group ends the one before
+    param ([string]$Title)
+    Stop-LogGroup
+    if ($env:GITHUB_ACTIONS -eq 'true') {
+        Write-Host "::group::$Title"
+        $script:logGroupOpen = $true
+    }
+}
+
+function Stop-LogGroup {
+    # Before an error or the end, which then stay in view
+    if ($script:logGroupOpen) {
+        Write-Host "::endgroup::"
+        $script:logGroupOpen = $false
+    }
+}
+
 function Read-LanguageConfigurations {
     # A translation with a LastVersion stopped following the English pages after it: the later versions are built without it
     $languages = Get-Content $Settings.LanguageJsonPath -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -672,6 +690,7 @@ function Remove-LocalWebsiteLinks {
 function Start-LocalWebsite {
     Write-Host -ForegroundColor Green "Running local website..."
     Write-Host -ForegroundColor Green "Navigate manually to non English website, if you didn't build English documentation."
+    Stop-LogGroup
     Stop-Transcript
 
     New-Item -ItemType Directory -Verbose -Force -Path $Settings.WebDirectory | Out-Null
@@ -785,6 +804,7 @@ function Build-NonEnglishDoc {
 
         Write-Host "-------------------------------------------------------------------------------"
         Write-Host ""
+        Start-LogGroup "$($SelectedLanguage.Name) documentation"
         Write-Host -ForegroundColor Yellow "Start building $($SelectedLanguage.Name) documentation."
         Write-Host ""
 
@@ -887,6 +907,7 @@ function Build-AllLanguagesDocs {
 
             if ($exitCode -ne 0)
             {
+                Stop-LogGroup
                 Write-Error "Failed to build $($SelectedLanguage.Name) documentation. ExitCode: $exitCode"
                 Stop-Transcript
                 return $exitCode
@@ -1159,6 +1180,7 @@ else {
         }
     } elseif ($isCanceled) {
         Write-Host -ForegroundColor Red "Operation canceled by user."
+        Stop-LogGroup
         Stop-Transcript
         Read-Host -Prompt "Press ENTER key to exit..."
         return
@@ -1167,6 +1189,8 @@ else {
         return
     }
 }
+
+Start-LogGroup "Sources: engine docs, API metadata, dates of the pages"
 
 # Before the API metadata, which takes a while, so that missing release notes of the version fail the build right away
 Test-ReleaseNotes
@@ -1189,6 +1213,7 @@ if (-not $buildVersioned)
 
     if($exitCode -ne 0)
     {
+        Stop-LogGroup
         Write-Error "Failed to generate API metadata. ExitCode: $exitCode"
         Stop-Transcript
         Read-Host -Prompt "Press any ENTER to exit..."
@@ -1227,16 +1252,19 @@ if ($isEnLanguage -or $isAllLanguages)
    # The post-processing of each build doesn't read the output of the other one, so that each can be built and deployed alone
    if ($buildVersioned)
    {
+       Start-LogGroup "English documentation of $($Settings.Version)"
        $exitCode = Build-EnglishDoc
 
        if ($exitCode -ne 0)
        {
+           Stop-LogGroup
            Write-Error "Failed to build English documentation. ExitCode: $exitCode"
            Stop-Transcript
            Read-Host -Prompt "Press any ENTER to exit..."
            return $exitCode
        }
 
+       Start-LogGroup "Post-processing of the English documentation"
        PostProcessing-FixingSitemap
        PostProcessing-PageDates -Directory "$($Settings.SiteDirectory)/en" -Dates $versionDates -Sources en -BaseUrl "$($Settings.DocsUrl)/latest/en/"
        PostProcessing-Fixing404AbsolutePath -Directory "$($Settings.SiteDirectory)/en" -Base "/$($Settings.Version)/en/"
@@ -1246,16 +1274,19 @@ if ($isEnLanguage -or $isAllLanguages)
 
    if ($buildUnversioned)
    {
+       Start-LogGroup "Unversioned sections (en/)"
        $exitCode = Build-UnversionedDoc
 
        if ($exitCode -ne 0)
        {
+           Stop-LogGroup
            Write-Error "Failed to build the unversioned documentation. ExitCode: $exitCode"
            Stop-Transcript
            Read-Host -Prompt "Press any ENTER to exit..."
            return $exitCode
        }
 
+       Start-LogGroup "Post-processing of the unversioned sections"
        Test-ReleaseNotesIndex
 
        PostProcessing-PageDates -Directory $Settings.UnversionedDirectory -Dates $unversionedDates -Sources en -BaseUrl "$($Settings.DocsUrl)/en/"
@@ -1263,6 +1294,7 @@ if ($isEnLanguage -or $isAllLanguages)
        PostProcessing-LinksToVersionedDocs
    }
 
+   Start-LogGroup "Search indexes, release notes, build.json, site root"
    # The deploy merges them again with the half of the site that it doesn't deploy
    & "$PSScriptRoot/Merge-SearchIndex.ps1" -Path $Settings.WebDirectory
 
@@ -1278,6 +1310,7 @@ if ($buildVersioned) {
     }
 }
 
+Stop-LogGroup
 Stop-Transcript
 
 Read-Host -Prompt "Press any ENTER to exit..."

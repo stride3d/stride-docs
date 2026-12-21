@@ -66,7 +66,7 @@ Note that GitHub disables Actions on newly forked repositories by default. The f
 
 ## The shared build
 
-Every workflow builds the documentation through the same composite action, [`.github/actions/setup-stride`](https://github.com/stride3d/stride-docs/blob/master/.github/actions/setup-stride/action.yml). Keeping the build in one place means these workflows stay in sync automatically; if you need to change how the documentation is built, that file is almost always the one to edit.
+Every workflow builds the documentation through the same two composite actions, [`.github/actions/setup-stride`](https://github.com/stride3d/stride-docs/blob/master/.github/actions/setup-stride/action.yml) then [`.github/actions/build-docs`](https://github.com/stride3d/stride-docs/blob/master/.github/actions/build-docs/action.yml). Keeping the build in one place means these workflows stay in sync automatically; if you need to change how the documentation is built, these files are almost always the ones to edit. They're two steps so that the log of each is easy to read: GitHub shows a composite action as one step, and `BuildDocs.ps1` folds each of its phases (sources, English build, post-processing, each language) into a group of that log.
 
 All builds run on a **Windows** runner (`windows-2025-vs2026`). Windows is required because the build compiles the Stride solution to extract the API documentation.
 
@@ -76,21 +76,25 @@ flowchart TD
 
     subgraph B[setup-stride]
       direction TB
-      B1[Install .NET 10 SDK] --> B3[Checkout stride3d/stride<br/>with Git LFS]
-      B3 --> B6[Install DocFX]
-      B6 --> B7["build-all.bat<br/>(runs BuildDocs.ps1)"]
+      B1[Install .NET 10 SDK] --> B6[Install DocFX]
+      B6 --> B2[Find the API metadata:<br/>release, cache, or none]
+      B2 --> B3[Checkout stride3d/stride]
+      B3 --> B4[Without an archive:<br/>docfx metadata, then cache it]
     end
 
-    B --> C[_site folder]
+    B --> D["build-docs: build-all.bat<br/>(runs BuildDocs.ps1)"]
+    D --> C[_site folder]
 ```
 
 Step by step:
 
 1. **Checkout Stride Docs** into a `stride-docs` folder, with `lfs: true` so that images and other large assets are fetched rather than left as pointer files
-1. **Install the .NET 10 SDK**
-1. **Checkout [stride3d/stride](https://github.com/stride3d/stride)** into a sibling folder, also with Git LFS. The engine source is needed to generate the API reference, and its `docs` folder gives the upgrade guide, the diagnostics and the engine architecture pages of the contributors section
-1. **Install DocFX** as a global tool, at a specific version (see [Upgrading Docfx](docfx.md#upgrading-docfx))
-1. **Build the documentation** by running `build-all.bat`, which drives `BuildDocs.ps1` in non-interactive mode and writes the result into `_site`
+1. **Set up Stride and its API metadata** (`setup-stride`):
+   1. **Install the .NET 10 SDK**, and **DocFX** as a global tool, at a specific version (see [Upgrading Docfx](docfx.md#upgrading-docfx))
+   1. **Find the API metadata** of the version, on the `api-metadata` release or in the cache (see [API metadata archive](#api-metadata-archive))
+   1. **Checkout [stride3d/stride](https://github.com/stride3d/stride)** into a sibling folder: only its `docs` folder (the upgrade guide, the diagnostics and the engine architecture pages of the contributors section) and its tutorial samples when the API metadata was found, all of it with Git LFS otherwise
+   1. Without an archive, **generate the API metadata** with `docfx metadata`, which compiles the Stride sources, and cache it
+1. **Build the documentation** (`build-docs`) by running `build-all.bat`, which drives `BuildDocs.ps1` in non-interactive mode, with the API metadata of the previous step, and writes the result into `_site`
 
 Every build is traceable back to its sources: `build.json` in the version folder (i.e. [/4.4/build.json](https://doc.stride3d.net/4.4/build.json)) and in `/en/` lists the stride-docs and stride commits it was built from, with their branches, the build date and the GitHub Actions run. The footer of each page links to it. The commits stay out of the pages, so that a page doesn't change while its sources don't, and the deploy only uploads the pages that changed. The deploy also writes one for the root files, `/build.json`, with the stride-docs commit only.
 
