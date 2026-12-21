@@ -478,10 +478,12 @@ jobs:
           report en
         fi
         if [ "$failed" != 0 ]; then echo "::error::azcopy failed to sync a folder, see its group above"; exit 1; fi
+        [ ${#others[@]} = 0 ] || echo "::group::Files of the root (${#others[@]})"
         for file in "${others[@]}"; do
           azcopy copy "$file" "$destination/$file" --put-md5 --output-level=essential
           echo "- \`$file\`" >> "$GITHUB_STEP_SUMMARY"
         done
+        [ ${#others[@]} = 0 ] || echo "::endgroup::"
 
     - name: Check the uploaded folders
       shell: bash
