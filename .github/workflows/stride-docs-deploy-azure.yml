@@ -535,15 +535,15 @@ jobs:
       shell: pwsh
 
     # GITHUB_TOKEN can't move a ref onto a commit that changes workflow files, as a commit of master or of a branch often does: the
-    # tags are moved with a token of the deploy GitHub App, which has the Workflows permission (see Deploy app in deployment-azure.md).
+    # tags are moved with a token of the stride-docs-deploy GitHub App, which has the Workflows permission (see Deploy app in deployment-azure.md).
     # Its client ID is a repository variable, its private key a secret of each environment
-    - name: Get a token of the deploy app
+    - name: Get a token of the stride-docs-deploy app
       id: app-token
-      if: vars.DEPLOY_APP_CLIENT_ID != ''
+      if: vars.STRIDE_DOCS_DEPLOY_CLIENT_ID != ''
       uses: actions/create-github-app-token@v3
       with:
-        client-id: ${{ vars.DEPLOY_APP_CLIENT_ID }}
-        private-key: ${{ secrets.DEPLOY_APP_PRIVATE_KEY }}
+        client-id: ${{ vars.STRIDE_DOCS_DEPLOY_CLIENT_ID }}
+        private-key: ${{ secrets.STRIDE_DOCS_DEPLOY_PRIVATE_KEY }}
         permission-contents: write
         permission-workflows: write
 
