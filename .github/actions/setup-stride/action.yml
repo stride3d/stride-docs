@@ -25,10 +25,6 @@ inputs:
     description: 'Builds to run: all, versioned (the version folder) or unversioned (en/, without API)'
     required: false
     default: 'all'
-  search-index-site:
-    description: 'Site the documentation is deployed to, whose search indexes give the half that is not built (see Merge-SearchIndex of BuildDocs.ps1)'
-    required: false
-    default: ''
   version:
     description: 'Version to build (default: the highest of versions.json), i.e. an older version whose pages Copy-VersionContent.ps1 copied'
     required: false
@@ -157,10 +153,6 @@ runs:
       }
 
       $arguments += '-Sections', '${{ inputs.sections }}'
-
-      if ('${{ inputs.search-index-site }}') {
-        $arguments += '-SearchIndexSite', '${{ inputs.search-index-site }}'
-      }
 
       if ('${{ inputs.version }}') {
         $arguments += '-Version', '${{ inputs.version }}'
