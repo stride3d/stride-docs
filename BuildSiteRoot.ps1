@@ -10,7 +10,7 @@
     - web.config: %latest_version% is replaced by the latest version (target of the /latest/ URLs and of the 404 page),
       %unversioned_sections% by the unversioned sections (redirected from every version to /en/), and %client_cache_mode%
       by how long browsers keep the files: an hour on production, no-cache on staging.
-    - robots.txt: a Disallow is added for each version of versions.json, so that search engines only index /latest/.
+    - robots.txt: a Disallow is added for each version of versions.json, so that search engines only index /latest/; on staging, it disallows everything.
     - frontdoor-rules.json, with -UnversionedDirectory: the rules of the Front Door rule set that serves the site from Azure Storage
       (headers and redirects, the same as web.config), applied by Update-FrontDoorRules.ps1.
 .PARAMETER OutputDirectory
@@ -78,7 +78,12 @@ if (-not $robots.Contains($marker)) {
 }
 $newLine = if ($robots.Contains("`r`n")) { "`r`n" } else { "`n" }
 $disallows = ($urls | ForEach-Object { "Disallow: /$_/" }) -join $newLine
-Write-Utf8File (Join-Path $OutputDirectory "robots.txt") $robots.Replace($marker, "$marker$newLine$disallows")
+$robots = $robots.Replace($marker, "$marker$newLine$disallows")
+if ($Slot -eq 'staging') {
+    # Staging copies the site on staging.doc.stride3d.net: search engines index none of it (the rules also send X-Robots-Tag: noindex)
+    $robots = "User-agent: *$($newLine)Disallow: /$newLine"
+}
+Write-Utf8File (Join-Path $OutputDirectory "robots.txt") $robots
 
 if ($UnversionedDirectory) {
     Write-Host -ForegroundColor Yellow "Generating frontdoor-rules.json into $OutputDirectory"
@@ -133,9 +138,10 @@ if ($UnversionedDirectory) {
     $cacheControl = if ($Slot -eq 'staging') { 'no-cache' } else { 'max-age=3600' }
 
     # A static website sends neither of them: browsers keep the files an hour on production (a purge of Front Door doesn't reach
-    # them), and not at all on staging, so that a deploy shows at once
-    Add-Rule Headers @(@{ name = 'UrlPath'; parameters = @{ typeName = 'DeliveryRuleUrlPathMatchConditionParameters'; operator = 'Any' } }) `
-        @((New-ResponseHeader 'Access-Control-Allow-Origin' '*'), (New-ResponseHeader 'Cache-Control' $cacheControl)) -Continue
+    # them), and not at all on staging, so that a deploy shows at once. Search engines don't index staging
+    $headers = @((New-ResponseHeader 'Access-Control-Allow-Origin' '*'), (New-ResponseHeader 'Cache-Control' $cacheControl))
+    if ($Slot -eq 'staging') { $headers += New-ResponseHeader 'X-Robots-Tag' 'noindex' }
+    Add-Rule Headers @(@{ name = 'UrlPath'; parameters = @{ typeName = 'DeliveryRuleUrlPathMatchConditionParameters'; operator = 'Any' } }) $headers -Continue
     Add-Rule RootToLatest @(New-PathCondition '^(latest)?$') @(New-Redirect '/latest/en/')
     # The release notes of a version: the link of the navbar of every version, and the ReleaseNotes/ folder of 4.3 and older
     Add-Rule ReleaseNotesOfVersion @(New-PathCondition "^$version/($language/)?$releaseNotesPage") @(New-Redirect '/en/release-notes/{url_path:seg0}.html' 'v={url_path:seg0}')

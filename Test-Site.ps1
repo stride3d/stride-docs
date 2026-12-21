@@ -5,7 +5,7 @@
     Each line of site-tests.tsv is a request made without following redirects: its status, the end of its Location header and
     some response headers are compared with the expected ones. Every failure is listed, then the script fails if there's one.
 .PARAMETER BaseUrl
-    The site, i.e. https://doc.stride3d.net or the staging endpoint of Front Door.
+    The site, i.e. https://doc.stride3d.net or https://staging.doc.stride3d.net.
 .PARAMETER Slot
     production (the default) or staging: the Cache-Control that the files must have.
 .PARAMETER Tests
@@ -14,7 +14,7 @@
     How long to check the failed lines again, once a minute, before failing: Front Door takes minutes to apply a change of its
     rules or a purge. 0 (the default) fails at once.
 .EXAMPLE
-    .\Test-Site.ps1 -BaseUrl https://stride-doc-staging-fgg4e0a6h7c6hvcb.z01.azurefd.net -Slot staging
+    .\Test-Site.ps1 -BaseUrl https://staging.doc.stride3d.net -Slot staging
 #>
 
 param (

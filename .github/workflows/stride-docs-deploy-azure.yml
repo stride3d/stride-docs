@@ -21,7 +21,7 @@ env:
   DOCS_PATH: stride-docs
   SLOT: ${{ inputs.slot }}
   # What readers get, through Front Door: the checks run there
-  SITE_URL: ${{ inputs.slot == 'production' && 'https://doc.stride3d.net' || 'https://stride-doc-staging-fgg4e0a6h7c6hvcb.z01.azurefd.net' }}
+  SITE_URL: ${{ inputs.slot == 'production' && 'https://doc.stride3d.net' || 'https://staging.doc.stride3d.net' }}
   # The static website itself, without the cache of Front Door: the search indexes are merged with what it serves
   ORIGIN_URL: ${{ inputs.slot == 'production' && 'https://stridedocs.z5.web.core.windows.net' || 'https://stridedocsstaging.z5.web.core.windows.net' }}
   STORAGE_ACCOUNT: ${{ inputs.slot == 'production' && 'stridedocs' || 'stridedocsstaging' }}
