@@ -27,7 +27,7 @@ Welcome to the Stride documentation, specifically designed for game developers, 
                 <h2 class="card-title h5">📝 Release Notes</h2>
                 <p class="card-text">Learn about the latest features and improvements in Stride, as well as previous versions.</p>
             </div>
-            <p class="px-3 mb-4"><a class="stretched-link" href="ReleaseNotes/index.md">Find Stride Release Notes</a></p>
+            <p class="px-3 mb-4"><a class="stretched-link" href="release-notes/index.md">Find Stride Release Notes</a></p>
         </div>
     </div>
     <div class="col-md-6">
