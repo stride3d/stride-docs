@@ -365,12 +365,17 @@ jobs:
       cancel-in-progress: false
       queue: max
     steps:
-    # The scripts and versions.json, at the root of the repository
+    # The scripts and versions.json, at the root of the repository, and en/languages.json for the rules (BuildSiteRoot.ps1)
     - name: Checkout Stride Docs
       uses: actions/checkout@v6
       with:
         path: ${{ env.DOCS_PATH }}
-        sparse-checkout: .github
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /*
+          !/*/
+          /.github/
+          /en/languages.json
 
     - name: Download the folders
       uses: actions/download-artifact@v4
