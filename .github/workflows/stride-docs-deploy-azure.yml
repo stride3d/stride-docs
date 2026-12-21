@@ -454,8 +454,12 @@ jobs:
         # en/ after the versions: its search index has the pages of the latest one
         for folder in $(for entry in */; do [ -f "$entry/build.json" ] && echo "${entry%/}"; done | sort -V); do
           start=$SECONDS
+          # azcopy writes nothing before its summary: the title of the group says which folder it syncs
+          echo "::group::$folder/"
           azcopy sync "$folder" "$destination/$folder" --recursive --delete-destination=true --compare-hash=MD5 --put-md5 \
             --exclude-pattern='web.config' --output-level=essential
+          echo "::endgroup::"
+          echo "$folder/ synced in $((SECONDS - start)) s"
           echo "- \`$folder/\` synced in $((SECONDS - start)) s" >> "$GITHUB_STEP_SUMMARY"
         done
         for file in "${others[@]}"; do
