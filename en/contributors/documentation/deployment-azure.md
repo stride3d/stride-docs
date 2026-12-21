@@ -42,7 +42,26 @@ With the Azure CLI, signed in with access to the subscription (here for staging;
    - **Storage Blob Data Contributor** on the `$web` container of the storage account
    - **CDN Profile Contributor** on the rule set (and, for production, on the endpoint, for the purges)
 1. In the GitHub environments, set the variable `AZURE_CLIENT_ID` to the client ID of the identity. `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` are repository variables, the same for every slot.
+1. In the GitHub environments, set the secret `STRIDE_DOCS_DEPLOY_PRIVATE_KEY` to the private key of the [`stride-docs-deploy` app](#deploy-app).
 1. Run **Deploy Stride Docs** from `master` with the slot, **Versions** `all` and **Unversioned**: it uploads every version, the unversioned sections, the root files, and fills the rule set.
+
+### Deploy app
+
+After a deploy, the workflow moves the tag of each folder, i.e. `deployed/production/4.4`, to the commit it was built from (see [What a run does](github-actions.md#what-a-run-does)). The token of the workflow, `GITHUB_TOKEN`, can't move a tag onto a commit that changes workflow files, which a commit of `master` or of a branch often does, so the workflow moves them with a token of a GitHub App of the organization, which has the **Workflows** permission:
+
+1. In the settings of the `stride3d` organization, **Developer settings** > **GitHub Apps** > **New GitHub App**, named `stride-docs-deploy` like the other apps of the organization (`stride-bot2`, `stride-release`), with the repository as homepage, its webhook turned off, and these repository permissions: **Contents** and **Workflows**, **Read and write**. It can be installed only on this account.
+1. On the page of the app, note its **Client ID**, and **Generate a private key**, which downloads a `.pem` file
+1. **Install App** on `stride3d`, for the `stride-docs` repository only
+1. Set the repository variable `STRIDE_DOCS_DEPLOY_CLIENT_ID` to the client ID, and the secret `STRIDE_DOCS_DEPLOY_PRIVATE_KEY` of each environment that deploys (Production, Staging and Staging-branch) to the content of the `.pem` file, then delete the file:
+
+   ```powershell
+   gh variable set STRIDE_DOCS_DEPLOY_CLIENT_ID -R stride3d/stride-docs --body <client ID>
+   foreach ($environment in 'Production', 'Staging', 'Staging-branch') {
+       Get-Content <file>.pem -Raw | gh secret set STRIDE_DOCS_DEPLOY_PRIVATE_KEY -R stride3d/stride-docs --env $environment
+   }
+   ```
+
+The key is a secret of the environments rather than of the repository, so that only the deploy job can read it, after the approval of Production or Staging-branch. Each run turns it into a token limited to `stride-docs` that expires within an hour. Without `STRIDE_DOCS_DEPLOY_CLIENT_ID`, the workflow moves the tags with `GITHUB_TOKEN`, which fails on such a commit.
 
 ### Front Door rules
 

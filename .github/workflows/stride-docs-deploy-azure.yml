@@ -536,12 +536,25 @@ jobs:
       run: ./${{ env.DOCS_PATH }}/Test-Site.ps1 -BaseUrl $env:SITE_URL -Slot $env:SLOT -RetryMinutes ${{ steps.rules.outputs.changed == 'true' && 45 || 10 }}
       shell: pwsh
 
+    # GITHUB_TOKEN can't move a ref onto a commit that changes workflow files, as a commit of master or of a branch often does: the
+    # tags are moved with a token of the stride-docs-deploy GitHub App, which has the Workflows permission (see Deploy app in deployment-azure.md).
+    # Its client ID is a repository variable, its private key a secret of each environment
+    - name: Get a token of the stride-docs-deploy app
+      id: app-token
+      if: vars.STRIDE_DOCS_DEPLOY_CLIENT_ID != ''
+      uses: actions/create-github-app-token@v3
+      with:
+        client-id: ${{ vars.STRIDE_DOCS_DEPLOY_CLIENT_ID }}
+        private-key: ${{ secrets.STRIDE_DOCS_DEPLOY_PRIVATE_KEY }}
+        permission-contents: write
+        permission-workflows: write
+
     # A tag per slot and folder, on the commit of its pages: deployed/production/4.4 on master-4.4, deployed/production/unversioned
     # (en/ and the root files) on this run's commit. git log deployed/production/4.4..master-4.4 lists what the next deploy brings
     - name: Move the tags of the deployed folders
       shell: bash
       env:
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
       run: |
         for build in site/*/build.json; do
           folder=$(basename "$(dirname "$build")")
