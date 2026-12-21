@@ -70,6 +70,9 @@ In this part, we elaborate on the individual steps involved in the documentation
 - **PostProcessing Steps**
   - PostProcessing-FixingSitemap
     - Adjusts the `sitemap.xml` to use '/latest/en' paths, allowing the most current version to maintain a consistent URL.
+  - PostProcessing-PageDates
+    - Writes "Last updated on" and the date of the last commit of the page's Markdown file before its "Edit this page" link, and that date as `<lastmod>` in `sitemap.xml` (for every build, and every language). The date comes from the history of the pages' checkout (`Get-PageDates`, the version's branch for an older version), so a page only changes when its Markdown does. Pages without Markdown (the API) get no date.
+    - "Edit this page" of an older version opens the page on its branch (i.e. `master-4.4`): `Write-DocfxConfig` sets the branch of `_gitContribute`.
   - PostProcessing-Fixing404AbsolutePath
     - Modifies asset (CSS, JS, ) paths in `404.html` to be absolute, as the site serves the 404 page for any path (for both builds).
   - PostProcessing-LinksToUnversionedSections, PostProcessing-LinksToVersionedDocs

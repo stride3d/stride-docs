@@ -259,11 +259,14 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.resolve.outputs.builds) }}
     steps:
+    # With their history (without the files of older commits): the date of each page is the one of its last commit
     - name: Checkout Stride Docs
       uses: actions/checkout@v6
       with:
         path: ${{ env.DOCS_PATH }}
         lfs: true
+        fetch-depth: 0
+        filter: blob:none
 
     - name: Checkout the pages of the version
       if: matrix.pages != ''
@@ -272,6 +275,8 @@ jobs:
         ref: ${{ matrix.pages }}
         path: content
         lfs: true
+        fetch-depth: 0
+        filter: blob:none
 
     - name: Copy the pages of the version
       if: matrix.pages != ''

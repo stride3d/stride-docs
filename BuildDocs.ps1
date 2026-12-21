@@ -442,6 +442,10 @@ function Write-DocfxConfig {
             $group.files = @($group.files | Where-Object { -not (Test-InUnversionedSection $_) })
             $group.exclude = @($group.exclude) + @($Settings.UnversionedSections | ForEach-Object { "$_/**" })
         }
+        # "Edit this page" of an older version opens the page on its branch (i.e. master-4.4), where its pages are
+        if ($buildInfo.template -and $buildInfo.docs.branch) {
+            $config.build.globalMetadata._gitContribute.branch = $buildInfo.docs.branch
+        }
     } else {
         $config.build.content = @(
             [PSCustomObject]@{
@@ -839,7 +843,7 @@ function Build-NonEnglishDoc {
 
         docfx build $langFolder/docfx.json -o $outputDirectory --metadata $footerMetadata | Write-Host
 
-        PostProcessing-RemovingSitemapDates -Directory $outputDirectory
+        PostProcessing-PageDates -Directory $outputDirectory -Dates $versionDates -Sources @($SelectedLanguage.Code, 'en') -BaseUrl "$($Settings.DocsUrl)/"
         PostProcessing-LinksToUnversionedSections -Directory $outputDirectory
 
         if (!$BuildAll) {
@@ -961,15 +965,89 @@ function PostProcessing-FixingSitemap {
     Write-Host ""
 }
 
-function PostProcessing-RemovingSitemapDates {
-    # docfx gives every page of sitemap.xml the time of the build as <lastmod>: it tells nothing, and changes the file at each build
-    param ([string]$Directory)
+function Get-PageDates {
+    # The date of the last commit of each Markdown file of en/ and jp/ in a checkout (i.e. en/manual/index.md => 2026-05-03). A page's
+    # date only changes with the page, so that the page stays the same from one build to the next
+    param ([string]$Repository)
 
-    $sitemapFile = "$Directory/sitemap.xml"
-    if (-not (Test-Path $sitemapFile)) { return }
+    if ((git -C $Repository rev-parse --is-shallow-repository) -eq 'true') {
+        Write-Warning "$Repository has no history (shallow clone): the pages get no date"
+        return @{}
+    }
 
-    $content = Get-Content $sitemapFile -Encoding UTF8
-    $content | Where-Object { $_ -notmatch '^\s*<lastmod>' } | Set-Content -Encoding UTF8 $sitemapFile
+    $encoding = [Console]::OutputEncoding
+    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+    try {
+        $lines = git -C $Repository -c core.quotePath=false log --format=@@%cs --name-only -- en jp
+    } finally {
+        [Console]::OutputEncoding = $encoding
+    }
+
+    # Newest commit first: the first date of a file is its last change
+    $dates = @{}
+    $date = $null
+    foreach ($line in $lines) {
+        if ($line.StartsWith('@@')) { $date = $line.Substring(2) }
+        elseif ($line -and -not $dates.ContainsKey($line)) { $dates[$line] = $date }
+    }
+    return $dates
+}
+
+function PostProcessing-PageDates {
+    # "Last updated on <date>" before the "Edit this page" link of each page, and <lastmod> in sitemap.xml, from the date of the
+    # page's Markdown file (see Get-PageDates). docfx's own <lastmod> is the time of the build: it tells nothing, and changes the
+    # sitemap at each build. Pages without Markdown (the API) get neither
+    param (
+        [string]$Directory,  # i.e. _site/4.4/en
+        [hashtable]$Dates,
+        [string[]]$Sources,  # folders of the Markdown files, in order of preference, i.e. jp, en
+        [string]$BaseUrl     # of the pages in sitemap.xml, i.e. https://doc.stride3d.net/latest/en/
+    )
+
+    Write-Host -ForegroundColor Yellow "Post-processing $Directory, adding the date of each page"
+    Write-Host ""
+
+    $root = (Resolve-Path $Directory).Path
+    # i.e. manual/index.html => the date of en/manual/index.md
+    $getDate = {
+        param ([string]$Page)
+        $markdown = [System.IO.Path]::ChangeExtension($Page, '.md')
+        foreach ($source in $Sources) {
+            $date = $Dates["$source/$markdown"]
+            if ($date) { return $date }
+        }
+    }
+    $editLink = [regex]'<a [^>]*class="edit-link"'
+
+    $count = 0
+    foreach ($file in Get-ChildItem $root -Recurse -Filter *.html) {
+        $date = & $getDate $file.FullName.Substring($root.Length + 1).Replace('\', '/')
+        if (-not $date) { continue }
+
+        $html = [System.IO.File]::ReadAllText($file.FullName)
+        $updated = $editLink.Replace($html, "<span class=`"text-secondary`">Last updated on $date</span> &middot; `$0", 1)
+        if ($updated -ne $html) {
+            [System.IO.File]::WriteAllText($file.FullName, $updated, [System.Text.UTF8Encoding]::new($false))
+            $count++
+        }
+    }
+
+    $sitemapFile = Join-Path $root "sitemap.xml"
+    if (Test-Path $sitemapFile) {
+        $sitemap = [System.IO.File]::ReadAllText($sitemapFile)
+        $newLine = if ($sitemap.Contains("`r`n")) { "`r`n" } else { "`n" }
+        $sitemap = [regex]::Replace($sitemap, '\r?\n[ \t]*<lastmod>[^<]*</lastmod>', '')
+        $sitemap = [regex]::Replace($sitemap, '(?m)^([ \t]*)<loc>([^<]*)</loc>', {
+            param ($match)
+            $loc = $match.Groups[2].Value
+            $date = if ($loc.StartsWith($BaseUrl)) { & $getDate $loc.Substring($BaseUrl.Length) }
+            if ($date) { "$($match.Value)$newLine$($match.Groups[1].Value)<lastmod>$date</lastmod>" } else { $match.Value }
+        })
+        [System.IO.File]::WriteAllText($sitemapFile, $sitemap, [System.Text.UTF8Encoding]::new($false))
+    }
+
+    Write-Host -ForegroundColor Green "$count pages dated in $Directory."
+    Write-Host ""
 }
 
 function PostProcessing-Fixing404AbsolutePath {
@@ -1112,6 +1190,13 @@ if ($engineArchitecture -and $buildUnversioned) {
 Remove-LocalWebsiteLinks
 
 $buildInfo = Get-BuildInfo
+
+# The date of each page, from the history of the checkout of its Markdown file: the one of an older version (see
+# Copy-VersionContent.ps1) for the versioned pages, this one for the unversioned sections
+$contentFile = Join-Path $PSScriptRoot "_content.json"
+$versionRepository = if (Test-Path $contentFile) { (Get-Content $contentFile -Raw -Encoding UTF8 | ConvertFrom-Json).path } else { $PSScriptRoot }
+$versionDates = if ($buildVersioned) { Get-PageDates $versionRepository } else { @{} }
+$unversionedDates = if (-not $buildUnversioned) { @{} } elseif ($buildVersioned -and $versionRepository -eq $PSScriptRoot) { $versionDates } else { Get-PageDates $PSScriptRoot }
 $footerMetadata = Get-FooterMetadata $Settings.Version
 $unversionedFooterMetadata = Get-FooterMetadata 'en'
 
@@ -1136,7 +1221,7 @@ if ($isEnLanguage -or $isAllLanguages)
        }
 
        PostProcessing-FixingSitemap
-       PostProcessing-RemovingSitemapDates -Directory "$($Settings.SiteDirectory)/en"
+       PostProcessing-PageDates -Directory "$($Settings.SiteDirectory)/en" -Dates $versionDates -Sources en -BaseUrl "$($Settings.DocsUrl)/latest/en/"
        PostProcessing-Fixing404AbsolutePath -Directory "$($Settings.SiteDirectory)/en" -Base "/$($Settings.Version)/en/"
        PostProcessing-LinksToUnversionedSections -Directory "$($Settings.SiteDirectory)/en"
    }
@@ -1155,7 +1240,7 @@ if ($isEnLanguage -or $isAllLanguages)
 
        Test-ReleaseNotesIndex
 
-       PostProcessing-RemovingSitemapDates -Directory $Settings.UnversionedDirectory
+       PostProcessing-PageDates -Directory $Settings.UnversionedDirectory -Dates $unversionedDates -Sources en -BaseUrl "$($Settings.DocsUrl)/en/"
        PostProcessing-Fixing404AbsolutePath -Directory $Settings.UnversionedDirectory -Base "/en/"
        PostProcessing-LinksToVersionedDocs
    }
