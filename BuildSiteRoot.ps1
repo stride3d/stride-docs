@@ -2,27 +2,33 @@
 .SYNOPSIS
     Generates the files shared by all documentation versions at the root of the website: versions.json, web.config and robots.txt.
 .DESCRIPTION
-    These files are owned by the master branch and deployed from it (sections root or all of .github/workflows/stride-docs-deploy-azure.yml),
-    so that deploying the documentation of any version (including older ones) never overwrites them.
+    These files are owned by the master branch and deployed from it, with the unversioned sections (unversioned of
+    .github/workflows/stride-docs-deploy-azure.yml), so that deploying the documentation of any version never overwrites them.
 
     - versions.json: the list of documentation versions shown in the version selector, and which one is the latest (checked, then copied as is).
       The selector of every version reads it, including old versions that can't be updated anymore: only add fields to its format.
     - web.config: %latest_version% is replaced by the latest version (target of the /latest/ URLs and of the 404 page),
       %unversioned_sections% by the unversioned sections (redirected from every version to /en/), and %client_cache_mode%
       by how long browsers keep the files: an hour on production, no-cache on staging.
-    - robots.txt: a Disallow is added for each version of versions.json, so that search engines only index /latest/.
+    - robots.txt: a Disallow is added for each version of versions.json, so that search engines only index /latest/; on staging, it disallows everything.
+    - frontdoor-rules.json, with -UnversionedDirectory: the rules of the Front Door rule set that serves the site from Azure Storage
+      (headers and redirects, the same as web.config), applied by Update-FrontDoorRules.ps1.
 .PARAMETER OutputDirectory
     The directory where the files are generated, the default is _site (the root of the local website).
 .PARAMETER Slot
     The Azure slot the files are deployed to: production (the default) or staging.
+.PARAMETER UnversionedDirectory
+    The built unversioned sections, i.e. _site/en: the names at its top level are the paths of /en/ that aren't redirected to latest.
 .EXAMPLE
     .\BuildSiteRoot.ps1 -OutputDirectory _site
+    .\BuildSiteRoot.ps1 -OutputDirectory _site -UnversionedDirectory _site/en -Slot staging
 #>
 
 param (
     [string]$OutputDirectory = "_site",
     [ValidateSet('production', 'staging')]
-    [string]$Slot = 'production'
+    [string]$Slot = 'production',
+    [string]$UnversionedDirectory
 )
 
 $ErrorActionPreference = 'Stop'
@@ -72,7 +78,115 @@ if (-not $robots.Contains($marker)) {
 }
 $newLine = if ($robots.Contains("`r`n")) { "`r`n" } else { "`n" }
 $disallows = ($urls | ForEach-Object { "Disallow: /$_/" }) -join $newLine
-Write-Utf8File (Join-Path $OutputDirectory "robots.txt") $robots.Replace($marker, "$marker$newLine$disallows")
+$robots = $robots.Replace($marker, "$marker$newLine$disallows")
+if ($Slot -eq 'staging') {
+    # Staging copies the site on staging.doc.stride3d.net: search engines index none of it (the rules also send X-Robots-Tag: noindex)
+    $robots = "User-agent: *$($newLine)Disallow: /$newLine"
+}
+Write-Utf8File (Join-Path $OutputDirectory "robots.txt") $robots
+
+if ($UnversionedDirectory) {
+    Write-Host -ForegroundColor Yellow "Generating frontdoor-rules.json into $OutputDirectory"
+
+    # Conditions match the path without its leading slash, lowercased: IIS rules ignore case, and so do these. Actions can't use
+    # regex captures, only path segments: {url_path:seg0} is the first one, {url_path:seg1:99} the second one to the end. A path
+    # with or without its language segment (/4.4/en/contributors/, /4.4/contributors/) therefore needs two rules. The segments are
+    # joined without the trailing slash of a folder: FolderSlash adds it back with a second redirect
+    function New-PathCondition {
+        param ([string]$Regex, [switch]$Negate)
+        @{ name = 'UrlPath'; parameters = @{ typeName = 'DeliveryRuleUrlPathMatchConditionParameters'; operator = 'RegEx'
+            negateCondition = [bool]$Negate; matchValues = @($Regex); transforms = @('Lowercase') } }
+    }
+
+    # Without -Query, the query string of the request is kept
+    function New-Redirect {
+        param ([string]$Path, [string]$Query, [string]$Type = 'Found')
+        $parameters = @{ typeName = 'DeliveryRuleUrlRedirectActionParameters'; redirectType = $Type; destinationProtocol = 'MatchRequest'; customPath = $Path }
+        if ($Query) { $parameters.customQueryString = $Query }
+        @{ name = 'UrlRedirect'; parameters = $parameters }
+    }
+
+    function New-ResponseHeader {
+        param ([string]$Name, [string]$Value)
+        @{ name = 'ModifyResponseHeader'; parameters = @{ typeName = 'DeliveryRuleHeaderActionParameters'; headerAction = 'Overwrite'; headerName = $Name; value = $Value } }
+    }
+
+    $rules = [System.Collections.Generic.List[object]]::new()
+    function Add-Rule {
+        param ([string]$Name, [object[]]$Conditions, [object[]]$Actions, [switch]$Continue)
+        $rules.Add([ordered]@{ name = $Name; order = $rules.Count + 1; conditions = @($Conditions); actions = @($Actions)
+            matchProcessingBehavior = $(if ($Continue) { 'Continue' } else { 'Stop' }) })
+    }
+
+    $version = '[0-9]+\.[0-9]+'
+    $language = '(en|jp)'
+    $sections = ($unversioned | ForEach-Object { [regex]::Escape($_.ToLowerInvariant()) }) -join '|'
+    $hosted = ($urls | ForEach-Object { [regex]::Escape($_) }) -join '|'
+    # Paths of /en/ that the unversioned build has; any other path of /en/ is versioned (i.e. a link of the shared search index).
+    # A regex can't be longer than 256 characters: each part is a condition that must not match
+    $enEntries = [System.Collections.Generic.List[string]]::new()
+    $entries = @()
+    foreach ($name in Get-ChildItem -Force $UnversionedDirectory | ForEach-Object { [regex]::Escape($_.Name.ToLowerInvariant()) }) {
+        if ($entries -and ("^en/($(($entries + $name) -join '|'))(/|$)").Length -gt 256) {
+            $enEntries.Add("^en/($($entries -join '|'))(/|$)")
+            $entries = @()
+        }
+        $entries += $name
+    }
+    if ($entries) { $enEntries.Add("^en/($($entries -join '|'))(/|$)") }
+    $releaseNotesPage = 'release-?notes(/(releasenotes\.html|index\.html)?)?$'
+    $cacheControl = if ($Slot -eq 'staging') { 'no-cache' } else { 'max-age=3600' }
+
+    # A static website sends neither of them: browsers keep the files an hour on production (a purge of Front Door doesn't reach
+    # them), and not at all on staging, so that a deploy shows at once. Search engines don't index staging
+    $headers = @((New-ResponseHeader 'Access-Control-Allow-Origin' '*'), (New-ResponseHeader 'Cache-Control' $cacheControl))
+    if ($Slot -eq 'staging') { $headers += New-ResponseHeader 'X-Robots-Tag' 'noindex' }
+    Add-Rule Headers @(@{ name = 'UrlPath'; parameters = @{ typeName = 'DeliveryRuleUrlPathMatchConditionParameters'; operator = 'Any' } }) $headers -Continue
+    Add-Rule RootToLatest @(New-PathCondition '^(latest)?$') @(New-Redirect '/latest/en/')
+    # The release notes of a version: the link of the navbar of every version, and the ReleaseNotes/ folder of 4.3 and older
+    Add-Rule ReleaseNotesOfVersion @(New-PathCondition "^$version/($language/)?$releaseNotesPage") @(New-Redirect '/en/release-notes/{url_path:seg0}.html' 'v={url_path:seg0}')
+    Add-Rule ReleaseNotesOfLatest @(New-PathCondition "^latest/($language/)?$releaseNotesPage") @(New-Redirect "/en/release-notes/$($versions.latest).html")
+    # Stride Launcher 5.x and older load the release notes of a version from ReleaseNotes/ReleaseNotes.md, and their images from ReleaseNotes/.
+    # Obsolete when: no more requests to {version}/ReleaseNotes/ in the Front Door logs (see Request Logs in deployment-azure.md)
+    Add-Rule LauncherReleaseNotes @(New-PathCondition "^$version/($language/)?releasenotes/releasenotes\.md$") @(New-Redirect '/en/release-notes/{url_path:seg0}.md')
+    Add-Rule LauncherReleaseNotesMedia @(New-PathCondition "^$version/releasenotes/media/") @(New-Redirect '/en/release-notes/{url_path:seg2:99}')
+    Add-Rule LauncherReleaseNotesMediaWithLanguage @(New-PathCondition "^$version/$language/releasenotes/media/") @(New-Redirect '/en/release-notes/{url_path:seg3:99}')
+    # The unversioned sections are built from master into /en/; ?v= is the version the reader comes from (see keepReaderVersion of main.js)
+    Add-Rule UnversionedSection @(New-PathCondition "^$version/($sections)(/|$)") @(New-Redirect '/en/{url_path:seg1:99}' 'v={url_path:seg0}')
+    Add-Rule UnversionedSectionWithLanguage @(New-PathCondition "^$version/$language/($sections)(/|$)") @(New-Redirect '/en/{url_path:seg2:99}' 'v={url_path:seg0}')
+    Add-Rule UnversionedSectionOfLatest @(New-PathCondition "^latest/($sections)(/|$)") @(New-Redirect '/en/{url_path:seg1:99}')
+    Add-Rule UnversionedSectionOfLatestWithLanguage @(New-PathCondition "^latest/$language/($sections)(/|$)") @(New-Redirect '/en/{url_path:seg2:99}')
+    # A translation isn't built after its LastVersion (languages.json): its pages of a later version go to the English ones, for good
+    foreach ($translation in Get-Content (Join-Path $PSScriptRoot "en/languages.json") -Raw -Encoding UTF8 | ConvertFrom-Json | Where-Object { $_.LastVersion }) {
+        $later = @($urls + 'latest' | Where-Object { [version]($_ -replace '^latest$', $versions.latest) -gt [version]$translation.LastVersion } | ForEach-Object { [regex]::Escape($_) })
+        if ($later) {
+            Add-Rule "Without$($translation.Name)" @(New-PathCondition "^($($later -join '|'))/$($translation.Code)(/|$)") @(New-Redirect '/{url_path:seg0}/en/{url_path:seg2:99}' -Type 'Moved')
+        }
+    }
+    Add-Rule VersionedPathOfEn @(@(New-PathCondition '^en/') + @($enEntries | ForEach-Object { New-PathCondition $_ -Negate })) @(New-Redirect '/latest/en/{url_path:seg1:99}')
+    # A version without a folder, i.e. the one in development, opened by nightly builds of Game Studio: latest has the same pages
+    Add-Rule VersionWithoutFolderWithLanguage @((New-PathCondition "^$version/$language(/|$)"), (New-PathCondition "^($hosted)(/|$)" -Negate)) @(New-Redirect '/latest/en/{url_path:seg2:99}')
+    Add-Rule VersionWithoutFolder @((New-PathCondition "^$version(/|$)"), (New-PathCondition "^($hosted)(/|$)" -Negate)) @(New-Redirect '/latest/en/{url_path:seg1:99}')
+    # i.e. the launcher reads /4.4/studio_getting_started_links.txt, Game Studio opens /4.4/, older links use /latest/manual/
+    Add-Rule MissingLanguage @((New-PathCondition "^($version|latest)(/|$)"), (New-PathCondition "^($version|latest)/($language(/|$)|build\.json$)" -Negate)) `
+        @(New-Redirect '/{url_path:seg0}/en/{url_path:seg1:99}')
+    # IIS ignores case and blob names don't: search engines still have /4.0/en/API/ and /latest/en/Manual/ from older sites.
+    # A rule can't lowercase a whole path, so only the section folder is fixed; a page name in the wrong case gets a 404
+    foreach ($section in 'api', 'manual', 'tutorials') {
+        $sectionPath = "^[^/]+/$language/$section/"
+        Add-Rule "$((Get-Culture).TextInfo.ToTitleCase($section))Case" @((New-PathCondition $sectionPath), (@{ name = 'UrlPath'; parameters = @{ typeName = 'DeliveryRuleUrlPathMatchConditionParameters'
+                        operator = 'RegEx'; negateCondition = $true; matchValues = @($sectionPath) } })) `
+            @(New-Redirect "/{url_path:seg0}/{url_path:seg1}/$section/{url_path:seg3:99}" -Type 'Moved')
+    }
+    # IIS adds the slash of a folder by itself; relative links break without it
+    Add-Rule FolderSlash @(New-PathCondition '(^|/)[^/.]+$') @(New-Redirect '/{url_path}/' -Type 'Moved')
+    Add-Rule Latest @(@{ name = 'UrlPath'; parameters = @{ typeName = 'DeliveryRuleUrlPathMatchConditionParameters'; operator = 'BeginsWith'
+            matchValues = @('latest/'); transforms = @('Lowercase') } }) `
+        @(@{ name = 'UrlRewrite'; parameters = @{ typeName = 'DeliveryRuleUrlRewriteActionParameters'; sourcePattern = '/latest/'
+            destination = "/$($versions.latest)/"; preserveUnmatchedPath = $true } })
+
+    Write-Utf8File (Join-Path $OutputDirectory "frontdoor-rules.json") (($rules | ConvertTo-Json -Depth 10) + "`n")
+}
 
 Write-Host -ForegroundColor Green "Site root files generated."
 Write-Host ""

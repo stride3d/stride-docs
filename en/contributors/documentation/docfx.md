@@ -47,7 +47,7 @@ The folder structure plays a vital role in the documentation generation process,
 - `en\release-notes`: Documentation for release notes
 - `en\template`: Docfx assets for minor template customization, including CSS and JS files
 - `en\tutorials`: Documentation for tutorials
-- `jp`: Japanese language documentation, translated from the English version (currently not updated)
+- `jp`: Japanese language documentation, translated from the English pages of 4.0 and not updated since: built up to 4.1, its `LastVersion` in `languages.json`
 - `wiki`: GitHub wiki content - Excluded from the build process and used only for wiki deployment. This section will be decommissioned as the content has been moved to Stride Docs.
 
 ### Files
@@ -65,7 +65,8 @@ The folder structure plays a vital role in the documentation generation process,
 - `appsettings.Development.json`: Development-specific configuration file for ASP.NET Core.
 - `build-all.bat`: Batch file used in GitHub Actions CI/CD to build all documentation using `BuildDocs.ps1`.
 - `BuildDocs.ps1`: PowerShell script responsible for building documentation. Refer to [pipeline](documentation-generation-pipeline.md) for details.
-- `BuildSiteRoot.ps1`: PowerShell script generating the files shared by all versions at the root of the site (`versions.json`, `web.config`, `robots.txt`).
+- `BuildSiteRoot.ps1`: PowerShell script generating the files shared by all versions at the root of the site (`versions.json`, `web.config`, `robots.txt`), and the Front Door rules (`frontdoor-rules.json`).
+- `Merge-SearchIndex.ps1`, `Update-FrontDoorRules.ps1`, `Test-Site.ps1` with `site-tests.tsv`, `azcopy-content-types.json`: the scripts and files of the deploy, see [GitHub Actions](github-actions.md#azure-workflow).
 - `versions.json`: Versions of the documentation (`docs`), the one served by `/latest/` (`latest`), and the sections of `en` that aren't versioned (`unversioned`).
 - `OldDocsFix.ps1`: Temporary PowerShell script for fixing old documentation.
 - `Program.cs`: Startup file for ASP.NET Core.

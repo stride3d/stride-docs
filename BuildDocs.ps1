@@ -22,9 +22,6 @@
 .PARAMETER Sections
     Which of the two builds to run: All (default), Versioned (the folder of the version, i.e. _site/4.4) or Unversioned
     (the sections of versions.json that aren't versioned, _site/en). Unversioned builds neither the API nor other languages.
-.PARAMETER SearchIndexSite
-    The site the documentation is deployed to, i.e. https://stride-doc-staging.azurewebsites.net: the search indexes take the
-    half that isn't built here from it (see Merge-SearchIndex). Without it, they only hold what is built.
 .PARAMETER ApiMetadata
     An archive of the API metadata written by Save-ApiMetadata.ps1, a path or a URL: the API documentation is built from it,
     without generating the metadata from the Stride sources.
@@ -58,7 +55,6 @@ param (
     [string]$Version = $((Get-Content $PSScriptRoot\versions.json -Raw -Encoding UTF8 | ConvertFrom-Json).docs | ForEach-Object { $_.url } | Sort-Object { [version]$_ } -Descending | Select-Object -First 1),
     [ValidateSet('All', 'Versioned', 'Unversioned')]
     [string]$Sections = 'All',
-    [string]$SearchIndexSite,
     [string]$ApiMetadata,
     [switch]$ArchivedApi
 )
@@ -95,8 +91,38 @@ $Settings = [PSCustomObject]@{
 
 # To Do fix, GitHub references, fix sitemap links to latest/en/
 
+function Start-LogGroup {
+    # A phase that the log of GitHub Actions folds: groups can't be nested, so a group ends the one before
+    param ([string]$Title)
+    Stop-LogGroup
+    if ($env:GITHUB_ACTIONS -eq 'true') {
+        Write-Host "::group::$Title"
+        $script:logGroupOpen = $true
+    }
+}
+
+function Stop-LogGroup {
+    # Before an error or the end, which then stay in view
+    if ($script:logGroupOpen) {
+        Write-Host "::endgroup::"
+        $script:logGroupOpen = $false
+    }
+}
+
 function Read-LanguageConfigurations {
-    return Get-Content $Settings.LanguageJsonPath -Encoding UTF8 | ConvertFrom-Json
+    # A translation with a LastVersion stopped following the English pages after it: the later versions are built without it
+    $languages = Get-Content $Settings.LanguageJsonPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($language in $languages) {
+        if ($language.LastVersion -and [version]$Settings.Version -gt [version]$language.LastVersion) { $language.Enabled = $false }
+    }
+    return $languages
+}
+
+function PostProcessing-Languages {
+    # languages.json of the version, which the language menu reads (main.js): only the languages built for it
+    param ([string]$Directory)
+    $json = ConvertTo-Json @($languages) -Depth 5
+    [System.IO.File]::WriteAllText((Join-Path $Directory "languages.json"), $json, [System.Text.UTF8Encoding]::new($false))
 }
 
 function Get-UserInput {
@@ -348,6 +374,11 @@ function Get-CommitInfo {
     $info = [ordered]@{ commit = "$commit" }
     $branch = git -C $RepositoryPath rev-parse --abbrev-ref HEAD 2>$null
     if ($branch -and $branch -ne "HEAD") { $info.branch = "$branch" }
+    else {
+        # The Stride of an older version is the tag of its release
+        $tag = git -C $RepositoryPath describe --tags --exact-match HEAD 2>$null
+        if ($tag) { $info.tag = "$tag" }
+    }
     # Commits of a local build might not be pushed, so only builds from GitHub Actions link to them
     if ($RepositoryUrl) { $info.url = "$RepositoryUrl/commit/$commit" }
     return $info
@@ -382,27 +413,13 @@ function Get-BuildInfo {
 }
 
 function Get-FooterMetadata {
-    # _appFooter of docfx.json, with its <!--build-info--> placeholder replaced by the commits the documentation is built from
-    param ($BuildInfo)
+    # _appFooter of docfx.json, with its <!--build-info--> placeholder replaced by a link to build.json of the folder built (i.e.
+    # /4.4/build.json), which lists the commits it's built from. The commits themselves stay out of the pages: a page is then the
+    # same from one build to the next while its sources don't change, and the deploy doesn't upload it again
+    param ([string]$Folder)
 
-    $labels = [ordered]@{ docs = "stride-docs"; template = "template"; stride = "stride" }
-    $links = foreach ($name in $labels.Keys) {
-        $commit = $BuildInfo[$name]
-        if (-not $commit) { continue }
-
-        $label = $labels[$name]
-        $title = if ($commit.branch) { " title='$($commit.branch)'" } else { "" }
-        $shortCommit = $commit.commit.Substring(0, 7)
-        if ($commit.url) {
-            "$label <a href='$($commit.url)'$title>$shortCommit</a>"
-        } else {
-            "$label <span$title>$shortCommit</span>"
-        }
-    }
-
-    $builtFrom = if ($BuildInfo.run) { "Built from" } else { "Built locally from" }
     $footer = (Get-Content en/docfx.json -Raw -Encoding UTF8 | ConvertFrom-Json).build.globalMetadata._appFooter
-    $footer = $footer.Replace("<!--build-info-->", "$builtFrom $($links -join ' &middot; ')")
+    $footer = $footer.Replace("<!--build-info-->", "<a href='/$Folder/build.json'>Build info</a>")
 
     # Double quotes don't survive being passed as a command line argument by Windows PowerShell
     return "_appFooter=$($footer.Replace('"', "'"))"
@@ -459,6 +476,10 @@ function Write-DocfxConfig {
         foreach ($group in $config.build.resource) {
             $group.files = @($group.files | Where-Object { -not (Test-InUnversionedSection $_) })
             $group.exclude = @($group.exclude) + @($Settings.UnversionedSections | ForEach-Object { "$_/**" })
+        }
+        # "Edit this page" of an older version opens the page on its branch (i.e. master-4.4), where its pages are
+        if ($buildInfo.template -and $buildInfo.docs.branch) {
+            $config.build.globalMetadata._gitContribute.branch = $buildInfo.docs.branch
         }
     } else {
         $config.build.content = @(
@@ -527,7 +548,7 @@ function Build-UnversionedDoc {
     Write-UnversionedToc
     Write-DocfxConfig -Kind Unversioned -Path en/docfx.unversioned.json
 
-    docfx build en/docfx.unversioned.json -o $outputDirectory --metadata $footerMetadata | Write-Host
+    docfx build en/docfx.unversioned.json -o $outputDirectory --metadata $unversionedFooterMetadata | Write-Host
 
     # i.e. contributing-in-stride.pdf
     Build-EnglishPdf -SkipBuilding $SkipPdfBuilding -Config en/docfx.unversioned.json -OutputDirectory $outputDirectory
@@ -591,9 +612,7 @@ function PostProcessing-LinksToUnversionedSections {
     Write-Host -ForegroundColor Yellow "Post-processing links of $Directory to the unversioned sections..."
     Write-Host ""
 
-    # ReleaseNotes: the name of release-notes before 4.4, in the pages of the older versions (i.e. ReleaseNotes/index.md),
-    # which docfx can't resolve either; web.config redirects it to /en/release-notes/ too
-    $sections = '(?:\./|\.\./)*(?:' + ((@($Settings.UnversionedSections) + 'ReleaseNotes') -join '|') + ')/[^"#?]*?'
+    $sections = '(?:\./|\.\./)*(?:' + (@($Settings.UnversionedSections) -join '|') + ')/[^"#?]*?'
     # The links of the pages, and the ones of the navbar, which docfx renders from toc.json (i.e. "href":"contributors/index.md")
     $targets = @(
         @{ Filter = '*.html'; Pattern = '(<a\b[^>]*?\bhref="' + $sections + ')\.md(?=[#?"])' }
@@ -630,111 +649,10 @@ function Copy-ReleaseNotesMarkdown {
     }
 }
 
-function Read-SearchIndex {
-    # The pages of a search index (a file of _site, or a URL of the deployed site) in one half of the documentation:
-    # Versioned or Unversioned. $null when the deployed site doesn't have it.
-    param ([string]$Path, [ValidateSet('Versioned', 'Unversioned')][string]$Half)
-
-    $file = $Path
-    if ($Path -match '^https?://') {
-        Write-Host "Reading the $($Half.ToLower()) pages of $Path"
-        $file = [System.IO.Path]::GetTempFileName()
-        try {
-            # Into a file: Windows PowerShell decodes a response without charset as ISO-8859-1
-            Invoke-WebRequest $Path -OutFile $file -UseBasicParsing
-        } catch {
-            Remove-Item $file
-            if ($_.Exception.Response.StatusCode -ne [System.Net.HttpStatusCode]::NotFound) { throw }
-            Write-Warning "$Path doesn't exist: the search indexes won't have its $($Half.ToLower()) pages."
-            return $null
-        }
-    }
-
-    $index = Get-Content $file -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($file -ne $Path) { Remove-Item $file }
-
-    $pages = [ordered]@{}
-    foreach ($property in $index.PSObject.Properties) {
-        # The 404 and home pages are different in each build
-        if (@('404.html', 'index.html') -contains $property.Name) { continue }
-        if ((Test-InUnversionedSection $property.Name) -eq ($Half -eq 'Unversioned')) {
-            $pages[$property.Name] = $property.Value
-        }
-    }
-    return $pages
-}
-
-function Write-SearchIndex {
-    param ([string]$Path, [object[]]$Halves)
-
-    Write-Host "Writing $Path"
-    $merged = [ordered]@{}
-    foreach ($half in $Halves | Where-Object { $_ }) {
-        foreach ($key in $half.Keys) { $merged[$key] = $half[$key] }
-    }
-    $directory = Join-Path $PSScriptRoot (Split-Path $Path)
-    New-Item -ItemType Directory -Force -Path $directory | Out-Null
-    [System.IO.File]::WriteAllText((Join-Path $directory (Split-Path $Path -Leaf)), ($merged | ConvertTo-Json -Depth 5 -Compress), [System.Text.UTF8Encoding]::new($false))
-}
-
-function Merge-SearchIndex {
-    # Each search index has the pages of both builds: its keys are paths from the root of a build, so it works from both (links
-    # to the other build go through the redirects of web.config). They're the same paths in every version, so an index has the
-    # versioned pages of a single version:
-    # - <version>/en/index.json: that version, and the unversioned pages
-    # - /en/index.json, and <latest>/en/index.json: latest, where its results open without ?v= (keepReaderVersion in main.js),
-    #   and the unversioned pages
-    # The half that isn't built comes from the deployed site (-SearchIndexSite). The index of a folder that isn't built is
-    # written alone (i.e. _site/en/index.json), for the deploy to update it without the rest of its folder.
-    Write-Host -ForegroundColor Yellow "Merging the search indexes of the versioned and unversioned documentation..."
-    Write-Host ""
-
-    # The progress bar of Windows PowerShell slows down downloads a lot
-    $ProgressPreference = 'SilentlyContinue'
-    # The unversioned sections deploy with the root files: their build has the versions.json the site gets. A version deployed
-    # alone takes the deployed one, as its branch's can be older
-    $latest = $versionsJson.latest
-    if ($SearchIndexSite -and -not $buildUnversioned) {
-        $latest = (Invoke-RestMethod "$SearchIndexSite/versions.json" -UseBasicParsing).latest
-    }
-    $versionIndex = "$($Settings.SiteDirectory)/en/index.json"
-    $unversionedIndex = "$($Settings.UnversionedDirectory)/index.json"
-    $latestIndex = "$($Settings.WebDirectory)/$latest/en/index.json"
-    $isLatest = $Settings.Version -eq $latest
-
-    $unversionedPages = $null
-    if ($buildUnversioned) {
-        $unversionedPages = Read-SearchIndex $unversionedIndex Unversioned
-    } elseif ($SearchIndexSite) {
-        $unversionedPages = Read-SearchIndex "$SearchIndexSite/en/index.json" Unversioned
-    }
-
-    $latestPages = $null
-    if ($buildVersioned) {
-        $versionPages = Read-SearchIndex $versionIndex Versioned
-        Write-SearchIndex $versionIndex $versionPages, $unversionedPages
-        # Without a deployed site, the version built is the only one
-        if ($isLatest -or -not $SearchIndexSite) { $latestPages = $versionPages }
-    }
-
-    if (-not $buildUnversioned) {
-        # The deployed /en/index.json gets the versioned pages of latest just built
-        if ($isLatest -and $SearchIndexSite -and $unversionedPages) { Write-SearchIndex $unversionedIndex $latestPages, $unversionedPages }
-        return
-    }
-
-    if (-not $latestPages -and $SearchIndexSite) {
-        $latestPages = Read-SearchIndex "$SearchIndexSite/$latest/en/index.json" Versioned
-        # The deployed <latest>/en/index.json gets the unversioned pages just built
-        if ($latestPages) { Write-SearchIndex $latestIndex $latestPages, $unversionedPages }
-    }
-    Write-SearchIndex $unversionedIndex $latestPages, $unversionedPages
-}
-
 function Copy-ExtraItems {
 
     # versions.json, web.config and robots.txt are shared by all versions
-    # (they're useful locally, but only deployed from master, by sections root or all of stride-docs-deploy-azure.yml)
+    # (they're useful locally: the deploy generates them again from master, with the unversioned sections)
     & "$PSScriptRoot/BuildSiteRoot.ps1" -OutputDirectory $Settings.WebDirectory
 
     if ($buildUnversioned) { Copy-ReleaseNotesMarkdown }
@@ -772,6 +690,7 @@ function Remove-LocalWebsiteLinks {
 function Start-LocalWebsite {
     Write-Host -ForegroundColor Green "Running local website..."
     Write-Host -ForegroundColor Green "Navigate manually to non English website, if you didn't build English documentation."
+    Stop-LogGroup
     Stop-Transcript
 
     New-Item -ItemType Directory -Verbose -Force -Path $Settings.WebDirectory | Out-Null
@@ -885,6 +804,7 @@ function Build-NonEnglishDoc {
 
         Write-Host "-------------------------------------------------------------------------------"
         Write-Host ""
+        Start-LogGroup "$($SelectedLanguage.Name) documentation"
         Write-Host -ForegroundColor Yellow "Start building $($SelectedLanguage.Name) documentation."
         Write-Host ""
 
@@ -960,6 +880,7 @@ function Build-NonEnglishDoc {
 
         docfx build $langFolder/docfx.json -o $outputDirectory --metadata $footerMetadata | Write-Host
 
+        PostProcessing-PageDates -Directory $outputDirectory -Dates $versionDates -Sources @($SelectedLanguage.Code, 'en') -BaseUrl "$($Settings.DocsUrl)/"
         PostProcessing-LinksToUnversionedSections -Directory $outputDirectory
 
         if (!$BuildAll) {
@@ -986,6 +907,7 @@ function Build-AllLanguagesDocs {
 
             if ($exitCode -ne 0)
             {
+                Stop-LogGroup
                 Write-Error "Failed to build $($SelectedLanguage.Name) documentation. ExitCode: $exitCode"
                 Stop-Transcript
                 return $exitCode
@@ -1081,6 +1003,91 @@ function PostProcessing-FixingSitemap {
     Write-Host ""
 }
 
+function Get-PageDates {
+    # The date of the last commit of each Markdown file of en/ and jp/ in a checkout (i.e. en/manual/index.md => 2026-05-03). A page's
+    # date only changes with the page, so that the page stays the same from one build to the next
+    param ([string]$Repository)
+
+    if ((git -C $Repository rev-parse --is-shallow-repository) -eq 'true') {
+        Write-Warning "$Repository has no history (shallow clone): the pages get no date"
+        return @{}
+    }
+
+    $encoding = [Console]::OutputEncoding
+    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+    try {
+        $lines = git -C $Repository -c core.quotePath=false log --format=@@%cs --name-only -- en jp
+    } finally {
+        [Console]::OutputEncoding = $encoding
+    }
+
+    # Newest commit first: the first date of a file is its last change
+    $dates = @{}
+    $date = $null
+    foreach ($line in $lines) {
+        if ($line.StartsWith('@@')) { $date = $line.Substring(2) }
+        elseif ($line -and -not $dates.ContainsKey($line)) { $dates[$line] = $date }
+    }
+    return $dates
+}
+
+function PostProcessing-PageDates {
+    # "Last updated on <date>" before the "Edit this page" link of each page, and <lastmod> in sitemap.xml, from the date of the
+    # page's Markdown file (see Get-PageDates). docfx's own <lastmod> is the time of the build: it tells nothing, and changes the
+    # sitemap at each build. Pages without Markdown (the API) get neither
+    param (
+        [string]$Directory,  # i.e. _site/4.4/en
+        [hashtable]$Dates,
+        [string[]]$Sources,  # folders of the Markdown files, in order of preference, i.e. jp, en
+        [string]$BaseUrl     # of the pages in sitemap.xml, i.e. https://doc.stride3d.net/latest/en/
+    )
+
+    Write-Host -ForegroundColor Yellow "Post-processing $Directory, adding the date of each page"
+    Write-Host ""
+
+    $root = (Resolve-Path $Directory).Path
+    # i.e. manual/index.html => the date of en/manual/index.md
+    $getDate = {
+        param ([string]$Page)
+        $markdown = [System.IO.Path]::ChangeExtension($Page, '.md')
+        foreach ($source in $Sources) {
+            $date = $Dates["$source/$markdown"]
+            if ($date) { return $date }
+        }
+    }
+    $editLink = [regex]'<a [^>]*class="edit-link"'
+
+    $count = 0
+    foreach ($file in Get-ChildItem $root -Recurse -Filter *.html) {
+        $date = & $getDate $file.FullName.Substring($root.Length + 1).Replace('\', '/')
+        if (-not $date) { continue }
+
+        $html = [System.IO.File]::ReadAllText($file.FullName)
+        $updated = $editLink.Replace($html, "<span class=`"text-secondary page-date`">Last updated on $date</span>`$0", 1)
+        if ($updated -ne $html) {
+            [System.IO.File]::WriteAllText($file.FullName, $updated, [System.Text.UTF8Encoding]::new($false))
+            $count++
+        }
+    }
+
+    $sitemapFile = Join-Path $root "sitemap.xml"
+    if (Test-Path $sitemapFile) {
+        $sitemap = [System.IO.File]::ReadAllText($sitemapFile)
+        $newLine = if ($sitemap.Contains("`r`n")) { "`r`n" } else { "`n" }
+        $sitemap = [regex]::Replace($sitemap, '\r?\n[ \t]*<lastmod>[^<]*</lastmod>', '')
+        $sitemap = [regex]::Replace($sitemap, '(?m)^([ \t]*)<loc>([^<]*)</loc>', {
+            param ($match)
+            $loc = $match.Groups[2].Value
+            $date = if ($loc.StartsWith($BaseUrl)) { & $getDate $loc.Substring($BaseUrl.Length) }
+            if ($date) { "$($match.Value)$newLine$($match.Groups[1].Value)<lastmod>$date</lastmod>" } else { $match.Value }
+        })
+        [System.IO.File]::WriteAllText($sitemapFile, $sitemap, [System.Text.UTF8Encoding]::new($false))
+    }
+
+    Write-Host -ForegroundColor Green "$count pages dated in $Directory."
+    Write-Host ""
+}
+
 function PostProcessing-Fixing404AbsolutePath {
     # i.e. -Directory _site/4.4/en -Base /4.4/en/
     param ([string]$Directory, [string]$Base)
@@ -1173,6 +1180,7 @@ else {
         }
     } elseif ($isCanceled) {
         Write-Host -ForegroundColor Red "Operation canceled by user."
+        Stop-LogGroup
         Stop-Transcript
         Read-Host -Prompt "Press ENTER key to exit..."
         return
@@ -1181,6 +1189,8 @@ else {
         return
     }
 }
+
+Start-LogGroup "Sources: engine docs, API metadata, dates of the pages"
 
 # Before the API metadata, which takes a while, so that missing release notes of the version fail the build right away
 Test-ReleaseNotes
@@ -1203,6 +1213,7 @@ if (-not $buildVersioned)
 
     if($exitCode -ne 0)
     {
+        Stop-LogGroup
         Write-Error "Failed to generate API metadata. ExitCode: $exitCode"
         Stop-Transcript
         Read-Host -Prompt "Press any ENTER to exit..."
@@ -1221,7 +1232,15 @@ if ($engineArchitecture -and $buildUnversioned) {
 Remove-LocalWebsiteLinks
 
 $buildInfo = Get-BuildInfo
-$footerMetadata = Get-FooterMetadata $buildInfo
+
+# The date of each page, from the history of the checkout of its Markdown file: the one of an older version (see
+# Copy-VersionContent.ps1) for the versioned pages, this one for the unversioned sections
+$contentFile = Join-Path $PSScriptRoot "_content.json"
+$versionRepository = if (Test-Path $contentFile) { (Get-Content $contentFile -Raw -Encoding UTF8 | ConvertFrom-Json).path } else { $PSScriptRoot }
+$versionDates = if ($buildVersioned) { Get-PageDates $versionRepository } else { @{} }
+$unversionedDates = if (-not $buildUnversioned) { @{} } elseif ($buildVersioned -and $versionRepository -eq $PSScriptRoot) { $versionDates } else { Get-PageDates $PSScriptRoot }
+$footerMetadata = Get-FooterMetadata $Settings.Version
+$unversionedFooterMetadata = Get-FooterMetadata 'en'
 
 Write-Host -ForegroundColor Green "Generating documentation..."
 Write-Host ""
@@ -1233,40 +1252,51 @@ if ($isEnLanguage -or $isAllLanguages)
    # The post-processing of each build doesn't read the output of the other one, so that each can be built and deployed alone
    if ($buildVersioned)
    {
+       Start-LogGroup "English documentation of $($Settings.Version)"
        $exitCode = Build-EnglishDoc
 
        if ($exitCode -ne 0)
        {
+           Stop-LogGroup
            Write-Error "Failed to build English documentation. ExitCode: $exitCode"
            Stop-Transcript
            Read-Host -Prompt "Press any ENTER to exit..."
            return $exitCode
        }
 
+       Start-LogGroup "Post-processing of the English documentation"
        PostProcessing-FixingSitemap
+       PostProcessing-PageDates -Directory "$($Settings.SiteDirectory)/en" -Dates $versionDates -Sources en -BaseUrl "$($Settings.DocsUrl)/latest/en/"
        PostProcessing-Fixing404AbsolutePath -Directory "$($Settings.SiteDirectory)/en" -Base "/$($Settings.Version)/en/"
        PostProcessing-LinksToUnversionedSections -Directory "$($Settings.SiteDirectory)/en"
+       PostProcessing-Languages -Directory "$($Settings.SiteDirectory)/en"
    }
 
    if ($buildUnversioned)
    {
+       Start-LogGroup "Unversioned sections (en/)"
        $exitCode = Build-UnversionedDoc
 
        if ($exitCode -ne 0)
        {
+           Stop-LogGroup
            Write-Error "Failed to build the unversioned documentation. ExitCode: $exitCode"
            Stop-Transcript
            Read-Host -Prompt "Press any ENTER to exit..."
            return $exitCode
        }
 
+       Start-LogGroup "Post-processing of the unversioned sections"
        Test-ReleaseNotesIndex
 
+       PostProcessing-PageDates -Directory $Settings.UnversionedDirectory -Dates $unversionedDates -Sources en -BaseUrl "$($Settings.DocsUrl)/en/"
        PostProcessing-Fixing404AbsolutePath -Directory $Settings.UnversionedDirectory -Base "/en/"
        PostProcessing-LinksToVersionedDocs
    }
 
-   Merge-SearchIndex
+   Start-LogGroup "Search indexes, release notes, build.json, site root"
+   # The deploy merges them again with the half of the site that it doesn't deploy
+   & "$PSScriptRoot/Merge-SearchIndex.ps1" -Path $Settings.WebDirectory
 
    Copy-ExtraItems
 }
@@ -1280,6 +1310,7 @@ if ($buildVersioned) {
     }
 }
 
+Stop-LogGroup
 Stop-Transcript
 
 Read-Host -Prompt "Press any ENTER to exit..."

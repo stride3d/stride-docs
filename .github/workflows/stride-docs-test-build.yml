@@ -37,14 +37,19 @@ jobs:
         path: ${{ env.DOCS_PATH }}
         lfs: true
 
-    - name: Run Global Setup
+    - name: Set up Stride and its API metadata
       id: setup
       uses: ./stride-docs/.github/actions/setup-stride
       with:
         github-token: ${{ secrets.GITHUB_TOKEN }}
-        skip-pdf-building: ${{ inputs.skipPdfBuilding }}
         skip-api-building: ${{ inputs.skipApiBuilding }}
         stride-branch: ${{ inputs.strideBranch }}
+
+    - name: Build the documentation
+      uses: ./stride-docs/.github/actions/build-docs
+      with:
+        skip-pdf-building: ${{ inputs.skipPdfBuilding }}
+        api-metadata: ${{ steps.setup.outputs.api-archive }}
 
     - name: Upload artifact for deployment job
       uses: actions/upload-artifact@v7

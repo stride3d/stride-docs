@@ -1,0 +1,18 @@
+{
+  "MIMETypeMapping": {
+    ".html": "text/html",
+    ".json": "application/json",
+    ".css": "text/css",
+    ".js": "text/javascript",
+    ".webp": "image/webp",
+    ".woff": "font/woff",
+    ".woff2": "font/woff2",
+    ".mp4": "video/mp4",
+    ".md": "text/plain; charset=utf-8",
+    ".yml": "text/yaml",
+    ".txt": "text/plain; charset=utf-8",
+    ".xml": "application/xml",
+    ".svg": "image/svg+xml",
+    ".pdf": "application/pdf"
+  }
+}
