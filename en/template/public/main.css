@@ -176,3 +176,12 @@ article img.zoomable {
 .pswp__caption:empty {
     display: none;
 }
+
+/* "Last updated on" before "Edit this page" (PostProcessing-PageDates of BuildDocs.ps1), in a flex container: aligned on the text, not on the icon of the link */
+.contribution {
+    align-items: baseline;
+}
+
+.contribution .page-date {
+    margin-right: 1.5rem;
+}

@@ -1063,7 +1063,7 @@ function PostProcessing-PageDates {
         if (-not $date) { continue }
 
         $html = [System.IO.File]::ReadAllText($file.FullName)
-        $updated = $editLink.Replace($html, "<span class=`"text-secondary`">Last updated on $date</span> &middot; `$0", 1)
+        $updated = $editLink.Replace($html, "<span class=`"text-secondary page-date`">Last updated on $date</span>`$0", 1)
         if ($updated -ne $html) {
             [System.IO.File]::WriteAllText($file.FullName, $updated, [System.Text.UTF8Encoding]::new($false))
             $count++
