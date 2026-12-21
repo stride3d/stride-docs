@@ -378,27 +378,13 @@ function Get-BuildInfo {
 }
 
 function Get-FooterMetadata {
-    # _appFooter of docfx.json, with its <!--build-info--> placeholder replaced by the commits the documentation is built from
-    param ($BuildInfo)
+    # _appFooter of docfx.json, with its <!--build-info--> placeholder replaced by a link to build.json of the folder built (i.e.
+    # /4.4/build.json), which lists the commits it's built from. The commits themselves stay out of the pages: a page is then the
+    # same from one build to the next while its sources don't change, and the deploy doesn't upload it again
+    param ([string]$Folder)
 
-    $labels = [ordered]@{ docs = "stride-docs"; template = "template"; stride = "stride" }
-    $links = foreach ($name in $labels.Keys) {
-        $commit = $BuildInfo[$name]
-        if (-not $commit) { continue }
-
-        $label = $labels[$name]
-        $title = if ($commit.branch) { " title='$($commit.branch)'" } else { "" }
-        $shortCommit = $commit.commit.Substring(0, 7)
-        if ($commit.url) {
-            "$label <a href='$($commit.url)'$title>$shortCommit</a>"
-        } else {
-            "$label <span$title>$shortCommit</span>"
-        }
-    }
-
-    $builtFrom = if ($BuildInfo.run) { "Built from" } else { "Built locally from" }
     $footer = (Get-Content en/docfx.json -Raw -Encoding UTF8 | ConvertFrom-Json).build.globalMetadata._appFooter
-    $footer = $footer.Replace("<!--build-info-->", "$builtFrom $($links -join ' &middot; ')")
+    $footer = $footer.Replace("<!--build-info-->", "<a href='/$Folder/build.json'>Build info</a>")
 
     # Double quotes don't survive being passed as a command line argument by Windows PowerShell
     return "_appFooter=$($footer.Replace('"', "'"))"
@@ -455,6 +441,10 @@ function Write-DocfxConfig {
         foreach ($group in $config.build.resource) {
             $group.files = @($group.files | Where-Object { -not (Test-InUnversionedSection $_) })
             $group.exclude = @($group.exclude) + @($Settings.UnversionedSections | ForEach-Object { "$_/**" })
+        }
+        # "Edit this page" of an older version opens the page on its branch (i.e. master-4.4), where its pages are
+        if ($buildInfo.template -and $buildInfo.docs.branch) {
+            $config.build.globalMetadata._gitContribute.branch = $buildInfo.docs.branch
         }
     } else {
         $config.build.content = @(
@@ -523,7 +513,7 @@ function Build-UnversionedDoc {
     Write-UnversionedToc
     Write-DocfxConfig -Kind Unversioned -Path en/docfx.unversioned.json
 
-    docfx build en/docfx.unversioned.json -o $outputDirectory --metadata $footerMetadata | Write-Host
+    docfx build en/docfx.unversioned.json -o $outputDirectory --metadata $unversionedFooterMetadata | Write-Host
 
     # i.e. contributing-in-stride.pdf
     Build-EnglishPdf -SkipBuilding $SkipPdfBuilding -Config en/docfx.unversioned.json -OutputDirectory $outputDirectory
@@ -853,6 +843,7 @@ function Build-NonEnglishDoc {
 
         docfx build $langFolder/docfx.json -o $outputDirectory --metadata $footerMetadata | Write-Host
 
+        PostProcessing-PageDates -Directory $outputDirectory -Dates $versionDates -Sources @($SelectedLanguage.Code, 'en') -BaseUrl "$($Settings.DocsUrl)/"
         PostProcessing-LinksToUnversionedSections -Directory $outputDirectory
 
         if (!$BuildAll) {
@@ -971,6 +962,91 @@ function PostProcessing-FixingSitemap {
     $content | Set-Content -Encoding UTF8 $sitemapFile
 
     Write-Host -ForegroundColor Green "Post-processing sitemap.xml completed."
+    Write-Host ""
+}
+
+function Get-PageDates {
+    # The date of the last commit of each Markdown file of en/ and jp/ in a checkout (i.e. en/manual/index.md => 2026-05-03). A page's
+    # date only changes with the page, so that the page stays the same from one build to the next
+    param ([string]$Repository)
+
+    if ((git -C $Repository rev-parse --is-shallow-repository) -eq 'true') {
+        Write-Warning "$Repository has no history (shallow clone): the pages get no date"
+        return @{}
+    }
+
+    $encoding = [Console]::OutputEncoding
+    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+    try {
+        $lines = git -C $Repository -c core.quotePath=false log --format=@@%cs --name-only -- en jp
+    } finally {
+        [Console]::OutputEncoding = $encoding
+    }
+
+    # Newest commit first: the first date of a file is its last change
+    $dates = @{}
+    $date = $null
+    foreach ($line in $lines) {
+        if ($line.StartsWith('@@')) { $date = $line.Substring(2) }
+        elseif ($line -and -not $dates.ContainsKey($line)) { $dates[$line] = $date }
+    }
+    return $dates
+}
+
+function PostProcessing-PageDates {
+    # "Last updated on <date>" before the "Edit this page" link of each page, and <lastmod> in sitemap.xml, from the date of the
+    # page's Markdown file (see Get-PageDates). docfx's own <lastmod> is the time of the build: it tells nothing, and changes the
+    # sitemap at each build. Pages without Markdown (the API) get neither
+    param (
+        [string]$Directory,  # i.e. _site/4.4/en
+        [hashtable]$Dates,
+        [string[]]$Sources,  # folders of the Markdown files, in order of preference, i.e. jp, en
+        [string]$BaseUrl     # of the pages in sitemap.xml, i.e. https://doc.stride3d.net/latest/en/
+    )
+
+    Write-Host -ForegroundColor Yellow "Post-processing $Directory, adding the date of each page"
+    Write-Host ""
+
+    $root = (Resolve-Path $Directory).Path
+    # i.e. manual/index.html => the date of en/manual/index.md
+    $getDate = {
+        param ([string]$Page)
+        $markdown = [System.IO.Path]::ChangeExtension($Page, '.md')
+        foreach ($source in $Sources) {
+            $date = $Dates["$source/$markdown"]
+            if ($date) { return $date }
+        }
+    }
+    $editLink = [regex]'<a [^>]*class="edit-link"'
+
+    $count = 0
+    foreach ($file in Get-ChildItem $root -Recurse -Filter *.html) {
+        $date = & $getDate $file.FullName.Substring($root.Length + 1).Replace('\', '/')
+        if (-not $date) { continue }
+
+        $html = [System.IO.File]::ReadAllText($file.FullName)
+        $updated = $editLink.Replace($html, "<span class=`"text-secondary page-date`">Last updated on $date</span>`$0", 1)
+        if ($updated -ne $html) {
+            [System.IO.File]::WriteAllText($file.FullName, $updated, [System.Text.UTF8Encoding]::new($false))
+            $count++
+        }
+    }
+
+    $sitemapFile = Join-Path $root "sitemap.xml"
+    if (Test-Path $sitemapFile) {
+        $sitemap = [System.IO.File]::ReadAllText($sitemapFile)
+        $newLine = if ($sitemap.Contains("`r`n")) { "`r`n" } else { "`n" }
+        $sitemap = [regex]::Replace($sitemap, '\r?\n[ \t]*<lastmod>[^<]*</lastmod>', '')
+        $sitemap = [regex]::Replace($sitemap, '(?m)^([ \t]*)<loc>([^<]*)</loc>', {
+            param ($match)
+            $loc = $match.Groups[2].Value
+            $date = if ($loc.StartsWith($BaseUrl)) { & $getDate $loc.Substring($BaseUrl.Length) }
+            if ($date) { "$($match.Value)$newLine$($match.Groups[1].Value)<lastmod>$date</lastmod>" } else { $match.Value }
+        })
+        [System.IO.File]::WriteAllText($sitemapFile, $sitemap, [System.Text.UTF8Encoding]::new($false))
+    }
+
+    Write-Host -ForegroundColor Green "$count pages dated in $Directory."
     Write-Host ""
 }
 
@@ -1114,7 +1190,15 @@ if ($engineArchitecture -and $buildUnversioned) {
 Remove-LocalWebsiteLinks
 
 $buildInfo = Get-BuildInfo
-$footerMetadata = Get-FooterMetadata $buildInfo
+
+# The date of each page, from the history of the checkout of its Markdown file: the one of an older version (see
+# Copy-VersionContent.ps1) for the versioned pages, this one for the unversioned sections
+$contentFile = Join-Path $PSScriptRoot "_content.json"
+$versionRepository = if (Test-Path $contentFile) { (Get-Content $contentFile -Raw -Encoding UTF8 | ConvertFrom-Json).path } else { $PSScriptRoot }
+$versionDates = if ($buildVersioned) { Get-PageDates $versionRepository } else { @{} }
+$unversionedDates = if (-not $buildUnversioned) { @{} } elseif ($buildVersioned -and $versionRepository -eq $PSScriptRoot) { $versionDates } else { Get-PageDates $PSScriptRoot }
+$footerMetadata = Get-FooterMetadata $Settings.Version
+$unversionedFooterMetadata = Get-FooterMetadata 'en'
 
 Write-Host -ForegroundColor Green "Generating documentation..."
 Write-Host ""
@@ -1137,6 +1221,7 @@ if ($isEnLanguage -or $isAllLanguages)
        }
 
        PostProcessing-FixingSitemap
+       PostProcessing-PageDates -Directory "$($Settings.SiteDirectory)/en" -Dates $versionDates -Sources en -BaseUrl "$($Settings.DocsUrl)/latest/en/"
        PostProcessing-Fixing404AbsolutePath -Directory "$($Settings.SiteDirectory)/en" -Base "/$($Settings.Version)/en/"
        PostProcessing-LinksToUnversionedSections -Directory "$($Settings.SiteDirectory)/en"
    }
@@ -1155,6 +1240,7 @@ if ($isEnLanguage -or $isAllLanguages)
 
        Test-ReleaseNotesIndex
 
+       PostProcessing-PageDates -Directory $Settings.UnversionedDirectory -Dates $unversionedDates -Sources en -BaseUrl "$($Settings.DocsUrl)/en/"
        PostProcessing-Fixing404AbsolutePath -Directory $Settings.UnversionedDirectory -Base "/en/"
        PostProcessing-LinksToVersionedDocs
    }

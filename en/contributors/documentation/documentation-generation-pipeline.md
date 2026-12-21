@@ -70,6 +70,9 @@ In this part, we elaborate on the individual steps involved in the documentation
 - **PostProcessing Steps**
   - PostProcessing-FixingSitemap
     - Adjusts the `sitemap.xml` to use '/latest/en' paths, allowing the most current version to maintain a consistent URL.
+  - PostProcessing-PageDates
+    - Writes "Last updated on" and the date of the last commit of the page's Markdown file before its "Edit this page" link, and that date as `<lastmod>` in `sitemap.xml` (for every build, and every language). The date comes from the history of the pages' checkout (`Get-PageDates`, the version's branch for an older version), so a page only changes when its Markdown does. Pages without Markdown (the API) get no date.
+    - "Edit this page" of an older version opens the page on its branch (i.e. `master-4.4`): `Write-DocfxConfig` sets the branch of `_gitContribute`.
   - PostProcessing-Fixing404AbsolutePath
     - Modifies asset (CSS, JS, ) paths in `404.html` to be absolute, as the site serves the 404 page for any path (for both builds).
   - PostProcessing-LinksToUnversionedSections, PostProcessing-LinksToVersionedDocs
@@ -78,7 +81,7 @@ In this part, we elaborate on the individual steps involved in the documentation
     - Merges the search indexes of both builds, so that searching from any page finds all sections: the index of the version folder has that version, the one of `_site/en` the latest version. The deploy runs it again on what it deploys, with `-SiteUrl`: the half that isn't built comes from the deployed site, and the index of a folder that isn't built is written alone (i.e. `en/index.json`), see [Search index](github-actions.md#search-index).
   - Copy-ExtraItems
     - Copies the markdown of the release notes (`<version>.md`) into `_site/en/release-notes`, loaded by the Stride Launcher.
-    - Writes `build.json` into the version folder and `_site/en`, when they're built: the stride-docs and stride commits, also shown in the footer. When `_content.json` exists (written by `Copy-VersionContent.ps1`, to build an older version with the template of `master`, see [Older versions](github-actions.md#older-versions)), `docs` is the commit of the pages of the version and `template` the commit of `master`.
+    - Writes `build.json` into the version folder and `_site/en`, when they're built: the stride-docs and stride commits, linked from the footer. When `_content.json` exists (written by `Copy-VersionContent.ps1`, to build an older version with the template of `master`, see [Older versions](github-actions.md#older-versions)), `docs` is the commit of the pages of the version and `template` the commit of `master`.
     - Runs `BuildSiteRoot.ps1`, which generates the files shared by all versions at the root of the site: `versions.json`, `web.config` (with `%latest_version%` replaced by the latest version of `versions.json`) and `robots.txt` (with a `Disallow` for each version of `versions.json`, so that search engines only index `/latest/`). The deploy runs it again with `-UnversionedDirectory`, which also writes the Front Door rules, `frontdoor-rules.json` (see [Front Door rules](deployment-azure.md#front-door-rules)).
 - **Build-AllLanguagesDocs**
   - Iterates over all selected languages and triggers the `Build-NonEnglishDoc` function for each.

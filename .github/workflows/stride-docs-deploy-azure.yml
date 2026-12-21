@@ -271,6 +271,18 @@ jobs:
         path: content
         lfs: true
 
+    # The date of each page is the one of its last commit: the history of the checkouts, without the files of older commits (a
+    # checkout with fetch-depth 0 and filter blob:none can't fetch its LFS files)
+    - name: Fetch the history of the pages
+      run: |
+        foreach ($repository in '${{ env.DOCS_PATH }}', 'content') {
+          if (Test-Path $repository) {
+            git -C $repository fetch --quiet --unshallow --filter=blob:none origin
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+        }
+      shell: pwsh
+
     - name: Copy the pages of the version
       if: matrix.pages != ''
       run: ./${{ env.DOCS_PATH }}/Copy-VersionContent.ps1 -ContentPath content
