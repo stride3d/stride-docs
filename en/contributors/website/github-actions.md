@@ -34,9 +34,11 @@ flowchart LR
 
 ## Who can run these workflows
 
-On the [stride3d/stride-website](https://github.com/stride3d/stride-website) repository, running a workflow requires write access, so in practice **only maintainers can trigger a deployment**. If you don't have write access you can watch the runs, read the logs and download the build artifacts, but the **Run workflow** button won't be available to you.
+On the [stride3d/stride-website](https://github.com/stride3d/stride-website) repository, running a workflow requires write access, which only the members of the teams `stride-contributors`, `stride-maintainers` and `stride-website-maintainers` have, so in practice **only maintainers can trigger a deployment**. If you don't have write access you can watch the runs, read the logs and download the build artifacts, but the **Run workflow** button won't be available to you.
 
 Opening a pull request doesn't deploy anything either. None of the workflows declare a `pull_request` trigger, so your PR is reviewed from the diff and from whatever preview you provide yourself.
+
+The `master` ruleset requires a pull request with an approval, given after its last push. The members of `stride-maintainers` and `stride-website-maintainers` can merge without one, by ticking the bypass box under the merge button, and GitHub lists each such merge in **Settings** → **Rules** → **Insights**. Any other pull request, from a fork or from another member of `stride-contributors`, waits for an approval from someone with write access. Merging doesn't publish anything: the production deploy stays a manual run, approved by `stride-website-maintainers`.
 
 That is where your own fork comes in. All three workflow files are copied along with the fork, but they are not equally usable:
 
@@ -49,7 +51,7 @@ That is where your own fork comes in. All three workflow files are copied along 
 The Azure workflows reference publish profile secrets that exist only in the Stride repository. In a fork those secrets are empty, so the `build` job still succeeds but the `deploy` job fails with an authentication error. Making them work means standing up your own Azure infrastructure and paying for it, which is described in [Setting up a new Azure Web App](deployment-azure.md#setting-up-a-new-azure-web-app).
 
 > [!TIP]
-> **Deploying to GitHub Pages is by far the easier route** and is what we recommend for showing off a change. It is free, needs no Azure account, and the only setup is switching **Settings** → **Actions** → **General** → **Workflow permissions** to **Read and write permissions** before you run the workflow. Follow [Deployment to GitHub Pages](deployment-azure.md#deployment-to-github-pages) and share the resulting link in your pull request. Optionally, run it locally, using [Installation](installation.md) and share screenshots of the local preview.
+> **Deploying to GitHub Pages is by far the easier route** and is what we recommend for showing off a change. It is free and needs no Azure account. Follow [Deployment to GitHub Pages](deployment-azure.md#deployment-to-github-pages) and share the resulting link in your pull request. Optionally, run it locally, using [Installation](installation.md) and share screenshots of the local preview.
 
 Note that GitHub disables Actions on newly forked repositories by default. The first time you open the **Actions** tab in your fork you'll need to confirm that you want to enable them before any **Run workflow** button appears.
 
@@ -108,7 +110,7 @@ Both use [Azure Web Apps Deploy v3](https://github.com/Azure/webapps-deploy) wit
 
 It signs in to Azure as the managed identity `stride-frontdoor-purge`, whose federated credential trusts the jobs of the `Production` environment of `stride3d/stride-website`, so no secret is stored in GitHub. Its role is **CDN Profile Contributor** on the `stride-website` endpoint only. The `Production` environment has its client ID, tenant ID and subscription ID in the variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`.
 
-Each publish profile is a secret of its environment, so only jobs running in that environment can use it. Both environments have the team `stride-website-publishers` as required reviewers: a deployment waits until one of its members approves it (**Review deployments** on the run page), even when they started it themselves. The `Production` environment only accepts the branch `master`.
+Each publish profile is a secret of its environment, so only jobs running in that environment can use it. Both environments have the team `stride-website-maintainers` as required reviewers: a deployment waits until one of its members approves it (**Review deployments** on the run page), even when they started it themselves. The `Production` environment only accepts the branch `master`.
 
 For how the Azure Web App itself is configured, see [Deployment](deployment-azure.md).
 
@@ -144,9 +146,9 @@ flowchart TD
     E --> F[gh-pages branch]
 ```
 
-This workflow is a single job with no artifact hand-off, it builds and publishes in place using [peaceiris/actions-gh-pages](https://github.com/peaceiris/actions-gh-pages), pushing `_site` to the `gh-pages` branch with the automatic `GITHUB_TOKEN`. It never runs on push; someone has to start it from the Actions tab.
+This workflow is a single job with no artifact hand-off, it builds and publishes in place using [peaceiris/actions-gh-pages](https://github.com/peaceiris/actions-gh-pages), pushing `_site` to the `gh-pages` branch with the automatic `GITHUB_TOKEN`, which the workflow gives the `contents: write` permission it needs. It never runs on push; someone has to start it from the Actions tab.
 
-It exists as a free preview target that is independent of Azure, which makes it the recommended way to show maintainers a design change before it is merged. See [Deployment to GitHub Pages](deployment-azure.md#deployment-to-github-pages) for the full walkthrough, including the repository permissions you need to enable in your fork first.
+It exists as a free preview target that is independent of Azure, which makes it the recommended way to show maintainers a design change before it is merged. See [Deployment to GitHub Pages](deployment-azure.md#deployment-to-github-pages) for the full walkthrough.
 
 > [!TIP]
 > The `strategy.matrix.node-version: [24.x]` in this workflow is a single-entry matrix, so it produces exactly one job. It gives no parallelism, it only names a variable.

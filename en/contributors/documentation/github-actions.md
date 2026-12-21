@@ -40,9 +40,11 @@ Every deploy runs from `master` and only replaces the folders it built. The vers
 
 ## Who can run these workflows
 
-On the [stride3d/stride-docs](https://github.com/stride3d/stride-docs) repository, running a workflow requires write access, so in practice **only maintainers can trigger a deployment**. If you don't have write access you can watch the runs, read the logs and download the build artifacts, but the **Run workflow** button won't be available to you.
+On the [stride3d/stride-docs](https://github.com/stride3d/stride-docs) repository, running a workflow requires write access, which only the members of the teams `stride-contributors`, `stride-maintainers` and `stride-docs-maintainers` have, so in practice **only maintainers can trigger a deployment**. If you don't have write access you can watch the runs, read the logs and download the build artifacts, but the **Run workflow** button won't be available to you.
 
-Opening a pull request doesn't deploy anything either. None of the workflows declare a `pull_request` trigger, so your PR is reviewed from the diff and from whatever preview you provide yourself. Once a maintainer merges it, it's deployed to production.
+Opening a pull request doesn't deploy anything either. None of the workflows declare a `pull_request` trigger, so your PR is reviewed from the diff and from whatever preview you provide yourself. Once it's merged into `master`, it's deployed to production.
+
+Because merging publishes, the `master` ruleset (which also covers the `master-*` branches) requires a pull request with an approval, given after its last push. The members of `stride-maintainers` and `stride-docs-maintainers` can merge without one, by ticking the bypass box under the merge button, and GitHub lists each such merge in **Settings** → **Rules** → **Insights**. Any other pull request, from a fork or from another member of `stride-contributors`, waits for an approval from someone with write access.
 
 The Azure workflow guards its job with a repository check:
 
@@ -133,7 +135,7 @@ The Azure workflow, `stride-docs-deploy-azure.yml` (**Deploy Stride Docs**), upl
 The deploy job signs in to Azure as the identity of its environment, with the variable `AZURE_CLIENT_ID` of that environment and the repository variables `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`. The identity trusts the jobs of that environment only (a federated credential), so GitHub stores no secret. Only jobs running in the environment can deploy:
 
 - `Production` and `Staging` only accept `master`, without approval, since what reached it went through a pull request or an admin. The branches of the older versions don't need them: their `stride-docs-deploy-version.yml` starts the run on `master`
-- `Staging-branch` accepts any branch, to test a branch on staging, and has the team `stride-website-publishers` as required reviewers: a branch can change the workflow it runs, so only an approval lets it reach the staging site. A deployment waits until one of its members approves it (**Review deployments** on the run page), even when they started it themselves
+- `Staging-branch` accepts any branch, to test a branch on staging, and has the teams `stride-docs-maintainers` and `stride-maintainers` as required reviewers: a branch can change the workflow it runs, so only an approval lets it reach the staging site. A deployment waits until a member of either team approves it (**Review deployments** on the run page), even when they started it themselves
 
 For how the storage accounts, Front Door and the identities are set up, see [Deployment](deployment-azure.md).
 

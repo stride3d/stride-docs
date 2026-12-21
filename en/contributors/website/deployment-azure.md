@@ -91,13 +91,6 @@ For a detailed breakdown of the jobs, triggers and secrets these workflows use, 
 
 To showcase your updates, especially helpful for design changes pending review, you can deploy the website either to your infrastructure or to GitHub Pages, a free hosting service. Once deployed, share the link with us for review.
 
-### Prerequisites
-
-In your `stride-website` repository:
-
-1. Navigate to **Settings** → **Actions** → **General** → **Workflow Permissions**
-   - Choose **Read and write permissions**
-
 ### Run GitHub Action
 
 1. Go to **Actions**, select **Build Stride Web for GitHub Staging**
