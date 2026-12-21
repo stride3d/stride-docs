@@ -30,6 +30,7 @@ The site hosts the documentation of several versions, each in its own folder (`4
 - `versions.json` lists the versions shown in the version selector and which one is the latest
 - `robots.txt` keeps search engines on `/latest/`
 - `404.html` is the page of every path that doesn't exist
+- `favicon.ico` is the icon that browsers and crawlers ask at the root of the site
 
 With them come the rules of Azure Front Door, which serves the site: they serve `/latest/` from the latest version folder, and hold the redirects, i.e. from the unversioned sections of every version to `en/`, and from a version that has no folder on the site (i.e. the version in development) to `/latest/`.
 
@@ -200,7 +201,7 @@ With the unversioned sections, the deploy job runs [`BuildSiteRoot.ps1`](documen
 - `robots.txt`, with a `Disallow` for each version of `versions.json`
 - `frontdoor-rules.json`, the rules of the Front Door rule set, from `versions.json` and the top-level names of the built `en/` (see [Front Door rules](deployment-azure.md#front-door-rules))
 
-It uploads `versions.json`, `robots.txt`, `404.html`, and `build.json` with the commit they come from, then applies the rules. Every check of `site-tests.tsv` then runs on the site.
+It uploads `versions.json`, `robots.txt`, `404.html`, `favicon.ico`, and `build.json` with the commit they come from, then applies the rules. Every check of `site-tests.tsv` then runs on the site.
 
 #### API metadata archive
 

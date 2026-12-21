@@ -10,6 +10,7 @@
 /latest/en/manual	301	/latest/en/manual/
 /versions.json	200	*	Content-Type: application/json
 /robots.txt	200
+/favicon.ico	200
 /web.config	404
 # A version: its files, the folder slash, the language added
 /{latest}/en/	200
