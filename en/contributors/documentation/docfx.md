@@ -47,7 +47,7 @@ The folder structure plays a vital role in the documentation generation process,
 - `en\release-notes`: Documentation for release notes
 - `en\template`: Docfx assets for minor template customization, including CSS and JS files
 - `en\tutorials`: Documentation for tutorials
-- `jp`: Japanese language documentation, translated from the English version (currently not updated)
+- `jp`: Japanese language documentation, translated from the English pages of 4.0 and not updated since: built up to 4.1, its `LastVersion` in `languages.json`
 - `wiki`: GitHub wiki content - Excluded from the build process and used only for wiki deployment. This section will be decommissioned as the content has been moved to Stride Docs.
 
 ### Files

@@ -8,17 +8,20 @@
     commit recorded in the archive, so a version can be built again with a newer template from its archive (BuildDocs.ps1 -ArchivedApi).
 
     The archive, api-metadata-<version>.zip, holds api/ (the content of en/api) and api-metadata.json: the version, the date, the
-    stride-docs and Stride commits, the target framework of en/docfx.json and the docfx version. With -Upload, it replaces the asset of the
-    version on the api-metadata release of stride-docs, created when missing.
+    stride-docs and Stride commits, the target framework of en/docfx.json, the docfx version and the hash of the metadata configuration.
+    With -Upload, it replaces the asset of the version on the api-metadata release of stride-docs, created when missing.
 
-    It's run by the production deploy of a version (.github/workflows/stride-docs-deploy-azure.yml), and for the versions whose branch
-    deploys with older scripts, by .github/workflows/stride-docs-api-metadata.yml.
+    The builds of GitHub Actions (.github/actions/setup-stride) use the archive of the release, else one of the Actions cache, when it has
+    the Stride commit, the docfx version and the configuration hash they would generate the metadata with; otherwise they generate it,
+    archive it and cache it, and a production deploy (.github/workflows/stride-docs-deploy-azure.yml) uploads it to the release.
 .PARAMETER Version
     The documentation version the metadata is of, i.e. 4.4.
 .PARAMETER DocsPath
     The stride-docs checkout whose en/api holds the metadata, the default is the folder of this script.
 .PARAMETER StridePath
     The Stride checkout the metadata was generated from, the default is the stride folder next to DocsPath.
+.PARAMETER Config
+    The hash of the metadata configuration (the metadata section of en/docfx.json and filterConfig.yml), as setup-stride computes it.
 .PARAMETER OutputPath
     The archive to write, the default is api-metadata-<version>.zip in the current folder.
 .PARAMETER Upload
@@ -35,6 +38,7 @@ param (
     [string]$Version,
     [string]$DocsPath = $PSScriptRoot,
     [string]$StridePath,
+    [string]$Config,
     [string]$OutputPath,
     [switch]$Upload,
     [switch]$UploadOnly
@@ -77,6 +81,10 @@ function Get-Commit {
     $info = [ordered]@{ commit = "$(git -C $Path rev-parse HEAD)" }
     $branch = git -C $Path rev-parse --abbrev-ref HEAD
     if ($branch -and $branch -ne 'HEAD') { $info.branch = "$branch" }
+    else {
+        $tag = git -C $Path describe --tags --exact-match HEAD 2>$null
+        if ($tag) { $info.tag = "$tag" }
+    }
     return $info
 }
 
@@ -97,6 +105,7 @@ if ($targetFramework) { $metadata.targetFramework = $targetFramework }
 if (Get-Command docfx -ErrorAction SilentlyContinue) {
     $metadata.docfx = "$(docfx --version | Select-Object -First 1)".Trim()
 }
+if ($Config) { $metadata.config = $Config }
 
 $stage = Join-Path ([System.IO.Path]::GetTempPath()) "api-metadata-$Version-$([guid]::NewGuid().ToString('N'))"
 try {

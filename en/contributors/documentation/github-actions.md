@@ -7,7 +7,6 @@ You don't need to touch these workflows to contribute content. This page is here
 | Workflow file | Name in the Actions tab | Trigger | Target |
 | --- | --- | --- | --- |
 | [stride-docs-deploy-azure.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-deploy-azure.yml) | Deploy Stride Docs 🚀 | Manual, from `master` | Any of the version folders (`4.5/`, `4.4/`, ...), the unversioned sections (`en/`), the root files and the Front Door rules, on the **staging** or **production** site (Azure Storage behind Azure Front Door) |
-| [stride-docs-api-metadata.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-api-metadata.yml) | Archive the API metadata of a version 📦 | Manual, from `master` | The API metadata of a version on the `api-metadata` release |
 | [stride-docs-github.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-github.yml) | Build Stride Docs for GitHub Staging | Manual only | GitHub Pages in your own fork |
 | [stride-docs-test-build.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-test-build.yml) | Build Stride Docs - Test Build | Manual only | Nothing, build artifact only |
 
@@ -108,11 +107,11 @@ Every workflow that can be dispatched manually offers the same three inputs:
 | --- | --- | --- |
 | **Skip PDF building** | `true` | Passes `-SkipPdfBuilding`, omitting the PDF generation pass |
 | **Skip API building** | `true` | Passes `-SkipApiBuilding`, omitting the Stride API reference |
-| **Stride branch to checkout** | empty | Which branch of `stride3d/stride` the API reference is generated from. When empty, the branch matching the one the workflow runs from: `master-4.3` for `master-4.3` (or e.g. `master-4.3-fix`), `master` otherwise |
+| **Stride branch to checkout** | empty | Which branch or tag of `stride3d/stride` the API reference is generated from. When empty, the branch matching the one the workflow runs from: `master-4.3` for `master-4.3` (or e.g. `master-4.3-fix`), `master` otherwise |
 
 Both skip options default to `true` because they are the slowest parts of the build. Leave them on for a quick content preview; turn them off when you specifically need to check the API reference or the PDF output.
 
-The deploy workflow is the exception: both options only apply to staging, a production deploy always builds the API reference and the PDF. A deploy replaces the whole version folder, so a version deployed without them would lose them. **Skip API building** also defaults to `false`, and only applies to the version of the branch: the older versions build their API from its [archive](#api-metadata-archive).
+The deploy workflow is the exception: both options only apply to staging, a production deploy always builds the API reference and the PDF. A deploy replaces the whole version folder, so a version deployed without them would lose them. **Skip API building** also defaults to `false`, and only applies to the version of the branch: the older versions always have their API, usually from its [archive](#api-metadata-archive).
 
 ## Azure workflow
 
@@ -140,7 +139,7 @@ For how the storage accounts, Front Door and the identities are set up, see [Dep
 | --- | --- | --- |
 | **Versions** | empty | The versions to deploy, separated by spaces (i.e. `4.5 4.4`), or `all`. Empty: the highest of `versions.json`, which the branch documents |
 | **Unversioned** | `true` | Also deploys the unversioned sections (release notes, contributing, community resources, upgrade guide), the root files and the Front Door rules. To production, only from `master` |
-| **Skip PDF building**, **Skip API building**, **Archived API**, **Stride branch** | | Apply to the version of the branch (see [Manual run inputs](#manual-run-inputs) and [API metadata archive](#api-metadata-archive)) |
+| **Skip PDF building**, **Skip API building**, **Stride branch** | | Apply to the version of the branch (see [Manual run inputs](#manual-run-inputs)). **Stride branch** defaults to the Stride branch of the version, see [API metadata archive](#api-metadata-archive) |
 
 The root files deploy with the unversioned sections because they depend on each other: the rules redirect the unversioned sections of `versions.json`, and the search of `en/` holds the pages of the latest version of `versions.json`.
 
@@ -159,7 +158,8 @@ The links between the two builds don't depend on the other build (see [Generatio
    1. For production, purges the Front Door cache of what it deployed: the version folders (i.e. `/4.4/*`), or everything with the unversioned sections or the latest version, whose rules and 404 page reach every path
    1. Checks the site through Front Door with `Test-Site.ps1`, which makes the requests of `site-tests.tsv` (redirects, headers, pages). Front Door takes a few minutes to apply a purge, and up to 45 minutes to apply new rules, so the failed checks are made again every minute until then
    1. Moves the tag of each deployed folder to the commit of its pages: `deployed/production/4.4` (the head of `master-4.4` that it was built from), and `deployed/production/unversioned` for the unversioned sections and the root files, or `deployed/staging/...` for staging. `git log deployed/production/4.4..master-4.4` lists what the next deploy of 4.4 brings. A plain `git fetch` doesn't move a tag you already have: update them with `git fetch --tags --force`
-   1. For production, uploads the API metadata of the version of the branch (see [API metadata archive](#api-metadata-archive) below), and creates a **draft** GitHub Release `2.0.0.<run number>` on the commit just built, so that publishing it tags that commit. The release and the tags are why this workflow requests `contents: write` permission
+   1. For production, uploads the API metadata that the release didn't have (see [API metadata archive](#api-metadata-archive) below)
+   1. For production, creates a **draft** GitHub Release `2.0.0.<run number>` on the commit just built, so that publishing it tags that commit. The release and the tags are why this workflow requests `contents: write` permission
 
 The whole deploy is one job, so a production deploy waits for one approval, and no other run deploys to the slot between the documentation and the rules. If a build fails, nothing is deployed.
 
@@ -201,11 +201,21 @@ It uploads `versions.json`, `robots.txt`, `404.html`, and `build.json` with the 
 
 #### API metadata archive
 
-The API reference is the only part of a version that isn't in git: `docfx metadata` generates its metadata into `en/api` by compiling the Stride sources of the version, which needs the .NET of that version, harder to restore as the version gets older. A production deploy of the version of the branch runs `Save-ApiMetadata.ps1`, which zips that metadata with `api-metadata.json` (the version, the stride-docs and Stride commits, the target framework and the docfx version): the build job writes it, and the deploy job replaces the asset of the version, i.e. `api-metadata-4.5.zip`, on the [`api-metadata`](https://github.com/stride3d/stride-docs/releases/tag/api-metadata) prerelease.
+The API reference is the only part of a version that isn't in git: `docfx metadata` generates its metadata into `en/api` by compiling the Stride sources of the version, which takes minutes.
 
-With **Archived API**, the version of the branch builds its API reference from that archive (`-ArchivedApi` of `BuildDocs.ps1`) instead of compiling Stride, and only checks out `docs/` and `samples/Tutorials` of Stride, which is much faster. Such a deploy doesn't archive the metadata again. The older versions always build their API this way.
+Each version documents one branch or tag of Stride, which also gives the `docs/` folder (upgrade guide, diagnostics, architecture pages) and the code samples of the tutorials:
 
-The versions deployed before the archive existed (4.0 to 4.3) were archived by **Archive the API metadata of a version** (`stride-docs-api-metadata.yml`), run from `master` with the docs branch, i.e. `master-4.2`. It generates the metadata with the `en/docfx.json` of that branch, against the matching branch of Stride, with the .NET SDK of Stride's `global.json`, and uploads it the same way. Run it again for a version whose Stride branch changed its API.
+- The version of the branch documents its Stride branch: `master-4.5` once Stride has it, `master` before. The documentation can therefore start its next version later than Stride: until then, its version follows the Stride branch of that version.
+- An older version documents its latest stable release, the highest tag `releases/4.2.*` that isn't a prerelease (no `-`, as in `-beta`): what its users have. A fix on its Stride branch reaches the documentation with the next release. A version without a stable release documents its branch.
+
+`setup-stride` first works out what the metadata would be generated from: the Stride commit, the docfx version, and a hash of the configuration (the `metadata` section of `en/docfx.json` and `filterConfig.yml` of the version's pages). The build then takes the first archive with the same three, and only checks out `docs/` and `samples/Tutorials` of Stride, which is much faster:
+
+1. The archive of the version on the [`api-metadata`](https://github.com/stride3d/stride-docs/releases/tag/api-metadata) prerelease, i.e. `api-metadata-4.5.zip`, which only production deploys write
+1. The one that an earlier build compiled, in the Actions cache. A cache belongs to the branch of its run, and a run also reads those of `master`: a production deploy from `master` uses what a staging deploy from `master` compiled, and a feature branch can't hand its archive to production. A cache that isn't used for 7 days is deleted
+
+When there is none, the build compiles Stride, with the .NET SDK of Stride's `global.json` and the `en/docfx.json` of the version's pages (the projects of the API change from one version to the next). `Save-ApiMetadata.ps1` zips the metadata with `api-metadata.json` (the version, the stride-docs and Stride commits, the target framework, the docfx version and the configuration hash), and the build caches it. A production deploy then replaces the asset of the version on the release with any archive that the release didn't have.
+
+A tag doesn't move, so an older version compiles Stride once per release; the version of the branch compiles it once each time its Stride branch moves. The GitHub Pages and test builds use the release and the cache the same way.
 
 ## Older versions
 
@@ -217,10 +227,12 @@ The versions below the one of `master` are built with the template, scripts and 
 The build job of an older version:
 
 1. Checks out `master`, and the branch of the version next to it
-1. Runs `Copy-VersionContent.ps1`, which replaces the pages of `master` with those of the version: its `en/` except the files of the site (`template`, `docfx.json`, `toc.yml`...) and the unversioned sections, the media it has that `master` doesn't, and its `jp/`. The top bar stays the one of `master`, without the items whose section the version doesn't have
-1. Builds the version (`-Sections Versioned -Version 4.2 -ArchivedApi`), with the API reference from its [archive](#api-metadata-archive) and the code samples of its tutorials from its Stride branch
+1. Runs `Copy-VersionContent.ps1`, which replaces the pages of `master` with those of the version: its `en/` except the files of the site (`template`, `docfx.json`, `languages.json`, `toc.yml`...) and the unversioned sections, the media it has that `master` doesn't, and its `jp/`. The top bar stays the one of `master`, without the items whose section the version doesn't have
+1. Builds the version (`-Sections Versioned -Version 4.2`), with the API reference and the code samples of its tutorials from its latest Stride release (see [API metadata archive](#api-metadata-archive))
 
-Its `build.json` has the commit of the pages as `docs`, and the commit of `master` they were built with as `template`. The footer shows both.
+Its `build.json` has the commit of the pages as `docs`, the commit of `master` they were built with as `template`, and the Stride commit with its `tag`. The footer links it.
+
+The Japanese translation follows the English pages of 4.0 and 4.1 only: the `LastVersion` of Japanese in `languages.json`, 4.1, stops its build after that version, and the Front Door rules redirect the `jp/` pages of the later versions to their English ones.
 
 The branches of the older versions have no deployment workflow: a run started from a branch runs the workflow file of that branch, which would bring their old template and scripts back.
 

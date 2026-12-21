@@ -1,9 +1,13 @@
 # Builds any set of documentation versions in parallel, and deploys them to the static website of a slot (Azure Storage, served by
 # Azure Front Door), see deployment-azure.md:
-# - The version this branch documents (the highest of versions.json) is built from this branch, with its API compiled from Stride.
+# - The version this branch documents (the highest of versions.json) is built from this branch, with the API of its Stride branch
+#   (master-x.y once Stride has it, master before).
 # - The older versions are built with this branch's template and scripts: their pages come from their branch (master-4.2, see
-#   Copy-VersionContent.ps1), their API from the archive of its metadata (api-metadata release, see Save-ApiMetadata.ps1). A change
-#   of the template therefore reaches every version without compiling old Stride sources.
+#   Copy-VersionContent.ps1), their API from the latest stable release of Stride of the version (releases/4.2.*), what its users have.
+#   A change of the template therefore reaches every version.
+# The API metadata compiled from a Stride commit is cached, and archived on the api-metadata release by production deploys (see
+# Save-ApiMetadata.ps1): the builds use it while the commit and the configuration stay the same, so only a version whose Stride moved
+# compiles Stride, once.
 # - unversioned: the unversioned sections (en/), built from this branch, with the files at the root of the site (versions.json,
 #   robots.txt, 404.html) and the Front Door rules, which BuildSiteRoot.ps1 generates. They deploy together because they depend on
 #   each other: the rules redirect the unversioned sections of versions.json, and point /latest/ at its latest version. Making a
@@ -57,13 +61,8 @@ on:
         required: true
         default: false
         type: boolean
-      archivedApi:
-        description: Build the API of the version of this branch from the archive of its metadata (api-metadata release), without compiling Stride
-        required: true
-        default: false
-        type: boolean
       strideBranch:
-        description: 'Stride branch of the version of this branch (default: master-x.y for a master-x.y branch of stride-docs, master otherwise)'
+        description: 'Stride branch or tag of the version of this branch (default: master-x.y of Stride when it has one, master otherwise)'
         required: false
         default: ''
         type: string
@@ -85,7 +84,6 @@ jobs:
       builds: ${{ steps.list.outputs.builds }}
       versions: ${{ steps.list.outputs.versions }}
       unversioned: ${{ steps.list.outputs.unversioned }}
-      archive: ${{ steps.list.outputs.archive }}
     steps:
     # Commits and trees only, of every branch: git log and git diff --name-status of any deployed commit
     - name: Checkout Stride Docs
@@ -100,7 +98,6 @@ jobs:
       env:
         VERSIONS: ${{ inputs.versions }}
         UNVERSIONED: ${{ inputs.unversioned }}
-        ARCHIVED_API: ${{ inputs.archivedApi }}
         STRIDE_BRANCH: ${{ inputs.strideBranch }}
       run: |
         highest=$(jq -r '[.docs[].url] | sort_by(split(".") | map(tonumber)) | last' versions.json)
@@ -121,19 +118,29 @@ jobs:
           echo "::error::The unversioned sections and the site root are maintained on master: only master deploys them to production."; exit 1
         fi
 
-        # One build per version, and one for en/
+        # The Stride branch or tag each version documents: the highest one its branch of Stride (master-x.y once Stride has it,
+        # master before), an older one its latest stable release (releases/4.2.1.2487, not a -beta), its branch when it has none
+        stride=https://github.com/stride3d/stride
+        stride_ref() {
+          local version=$1 tag
+          if [ "$version" = "$highest" ] && [ -n "$STRIDE_BRANCH" ]; then echo "$STRIDE_BRANCH"; return; fi
+          if [ "$version" != "$highest" ]; then
+            tag=$(git ls-remote --tags --refs "$stride" "refs/tags/releases/$version.*" | cut -f2 | sed 's|^refs/tags/||' | { grep -v -- - || true; } | sort -V | tail -n 1)
+            if [ -n "$tag" ]; then echo "$tag"; return; fi
+          fi
+          if [ -n "$(git ls-remote --heads "$stride" "refs/heads/master-$version")" ]; then echo "master-$version"; else echo master; fi
+        }
+
+        # One build per version, and one for en/, whose contributors section has the docs/ of the highest version's Stride
         builds=$({
           for version in $versions; do
-            if [ "$version" = "$highest" ]; then
-              jq -nc --arg v "$version" --argjson archived "$ARCHIVED_API" --arg stride "$STRIDE_BRANCH" \
-                '{name: $v, sections: "versioned", version: $v, pages: "", archivedApi: $archived, strideBranch: $stride}'
-            else
-              jq -nc --arg v "$version" '{name: $v, sections: "versioned", version: $v, pages: "master-\($v)", archivedApi: true, strideBranch: "master-\($v)"}'
-            fi
+            pages=$([ "$version" = "$highest" ] || echo "master-$version")
+            jq -nc --arg v "$version" --arg pages "$pages" --arg stride "$(stride_ref "$version")" \
+              '{name: $v, sections: "versioned", version: $v, pages: $pages, strideRef: $stride}'
           done
           if [ "$UNVERSIONED" = true ]; then
-            jq -nc --arg v "$highest" --arg stride "$STRIDE_BRANCH" \
-              '{name: "en", sections: "unversioned", version: $v, pages: "", archivedApi: false, strideBranch: $stride}'
+            jq -nc --arg v "$highest" --arg stride "$(stride_ref "$highest")" \
+              '{name: "en", sections: "unversioned", version: $v, pages: "", strideRef: $stride}'
           fi
         } | jq -sc .)
         echo "Builds: $builds"
@@ -141,8 +148,6 @@ jobs:
           echo "builds=$builds"
           echo "versions=$versions"
           echo "unversioned=$UNVERSIONED"
-          # Production archives the API metadata of the version it compiles
-          if [ "$SLOT" = production ] && [ "$ARCHIVED_API" != true ] && [[ " $versions " == *" $highest "* ]]; then echo "archive=$highest"; fi
         } >> "$GITHUB_OUTPUT"
 
     # The run summary lists what each folder of this run changes on the slot, since the commit of the build.json the slot serves for
@@ -152,7 +157,7 @@ jobs:
       shell: bash
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        STRIDE_BRANCH: ${{ inputs.strideBranch }}
+        BUILDS: ${{ steps.list.outputs.builds }}
         VERSIONS: ${{ steps.list.outputs.versions }}
         UNVERSIONED: ${{ steps.list.outputs.unversioned }}
       run: |
@@ -167,7 +172,7 @@ jobs:
         root_paths=(versions.json web.config robots.txt BuildSiteRoot.ps1)
         limit=100
 
-        # folder (empty for the root), commit of its pages in this run, Stride branch (empty: the one of its build.json), pathspecs
+        # folder (empty for the root), commit of its pages in this run, Stride branch or tag (empty: the one of its build.json), pathspecs
         folder() {
           local folder=$1 new=$2 stride_branch=$3; shift 3
           local record deployed compare missing pages other stride ahead
@@ -185,7 +190,7 @@ jobs:
           # The API, the upgrade guide, the diagnostics and the architecture pages also change with Stride, even when the docs commit doesn't
           stride=$(jq -r '.stride.commit // empty' <<< "$record")
           if [ -n "$stride" ]; then
-            stride_branch=${stride_branch:-$(jq -r '.stride.branch // "master"' <<< "$record")}
+            stride_branch=${stride_branch:-$(jq -r '.stride.branch // .stride.tag // "master"' <<< "$record")}
             ahead=$(gh api "repos/stride3d/stride/compare/$stride...$stride_branch" --jq .ahead_by 2>/dev/null) || ahead="?"
             echo "Stride: [$ahead new commits]($GITHUB_SERVER_URL/stride3d/stride/compare/$stride...$stride_branch) on $stride_branch since [\`${stride:0:7}\`]($GITHUB_SERVER_URL/stride3d/stride/commit/$stride)"
             echo
@@ -237,15 +242,16 @@ jobs:
           echo
           echo "On $SITE_URL, since the commit of each folder when the run started. Lists stop at $limit. The template of every folder is the one of [\`${GITHUB_SHA:0:7}\`]($repo/commit/$GITHUB_SHA) of $GITHUB_REF_NAME."
           echo
+          stride_ref() { jq -r --arg name "$1" '.[] | select(.name == $name) | .strideRef' <<< "$BUILDS"; }
           for version in $VERSIONS; do
             if [ "$version" = "$highest" ]; then
-              folder "$version/" "$GITHUB_SHA" "$STRIDE_BRANCH" "${version_paths[@]}"
+              folder "$version/" "$GITHUB_SHA" "$(stride_ref "$version")" "${version_paths[@]}"
             else
-              folder "$version/" "$(git rev-parse "origin/master-$version")" "" "${version_paths[@]}"
+              folder "$version/" "$(git rev-parse "origin/master-$version")" "$(stride_ref "$version")" "${version_paths[@]}"
             fi
           done
           if [ "$UNVERSIONED" = true ]; then
-            folder "en/" "$GITHUB_SHA" "$STRIDE_BRANCH" "${unversioned_paths[@]}"
+            folder "en/" "$GITHUB_SHA" "$(stride_ref en)" "${unversioned_paths[@]}"
             folder "" "$GITHUB_SHA" "" "${root_paths[@]}"
           fi
         } | tee -a "$GITHUB_STEP_SUMMARY"
@@ -293,30 +299,25 @@ jobs:
     # The Stride branch gives the API, the docs/ folder (upgrade guide, diagnostics, architecture pages) and the code samples of
     # the tutorials. en/ has no API: it only needs docs/
     - name: Run Global Setup
+      id: setup
       uses: ./stride-docs/.github/actions/setup-stride
       with:
         github-token: ${{ secrets.GITHUB_TOKEN }}
         # A deploy replaces the whole folder: production always gets everything
         skip-pdf-building: ${{ inputs.slot != 'production' && inputs.skipPdfBuilding }}
         skip-api-building: ${{ matrix.sections == 'unversioned' || (matrix.pages == '' && inputs.slot != 'production' && inputs.skipApiBuilding) }}
-        archived-api: ${{ matrix.archivedApi }}
-        stride-branch: ${{ matrix.strideBranch }}
+        stride-branch: ${{ matrix.strideRef }}
+        metadata-path: ${{ matrix.pages != '' && 'content' || '' }}
         sections: ${{ matrix.sections }}
         version: ${{ matrix.version }}
 
-    # The API metadata the deployed API pages are built from, so that the version can be built again without compiling Stride.
-    # The deploy job uploads it once the version is deployed
-    - name: Archive the API metadata
-      if: needs.resolve.outputs.archive == matrix.name
-      run: ./${{ env.DOCS_PATH }}/Save-ApiMetadata.ps1 -Version ${{ matrix.version }} -DocsPath ${{ env.DOCS_PATH }} -StridePath stride -OutputPath "${{ runner.temp }}/api-metadata/api-metadata-${{ matrix.version }}.zip"
-      shell: pwsh
-
+    # The API metadata that the api-metadata release lacks: a production deploy uploads it there once the version is deployed
     - name: Upload the archive of the API metadata
-      if: needs.resolve.outputs.archive == matrix.name
+      if: inputs.slot == 'production' && steps.setup.outputs.api-metadata != ''
       uses: actions/upload-artifact@v4
       with:
-        name: api-metadata
-        path: ${{ runner.temp }}/api-metadata
+        name: api-metadata-${{ matrix.name }}
+        path: ${{ steps.setup.outputs.api-metadata }}
         retention-days: 7
 
     # Only the folder built: the deploy job merges the search indexes and generates the site root itself. The summary has the
@@ -521,16 +522,21 @@ jobs:
           echo "$tag: $commit"
         done
 
-    - name: Download the archive of the API metadata
-      if: needs.resolve.outputs.archive != ''
+    # None when every build used the archive of the release
+    - name: Download the archives of the API metadata
+      if: env.SLOT == 'production'
       uses: actions/download-artifact@v4
       with:
-        name: api-metadata
+        pattern: api-metadata-*
+        merge-multiple: true
         path: api-metadata
 
-    - name: Upload the archive of the API metadata
-      if: needs.resolve.outputs.archive != ''
-      run: ./${{ env.DOCS_PATH }}/Save-ApiMetadata.ps1 -Version ${{ needs.resolve.outputs.archive }} -OutputPath api-metadata/api-metadata-${{ needs.resolve.outputs.archive }}.zip -UploadOnly
+    - name: Upload the archives of the API metadata
+      if: env.SLOT == 'production'
+      run: |
+        foreach ($archive in Get-ChildItem api-metadata -Filter 'api-metadata-*.zip' -ErrorAction SilentlyContinue) {
+          ./${{ env.DOCS_PATH }}/Save-ApiMetadata.ps1 -Version $archive.BaseName.Substring('api-metadata-'.Length) -OutputPath $archive.FullName -UploadOnly
+        }
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       shell: pwsh

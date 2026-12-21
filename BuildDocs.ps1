@@ -92,7 +92,19 @@ $Settings = [PSCustomObject]@{
 # To Do fix, GitHub references, fix sitemap links to latest/en/
 
 function Read-LanguageConfigurations {
-    return Get-Content $Settings.LanguageJsonPath -Encoding UTF8 | ConvertFrom-Json
+    # A translation with a LastVersion stopped following the English pages after it: the later versions are built without it
+    $languages = Get-Content $Settings.LanguageJsonPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($language in $languages) {
+        if ($language.LastVersion -and [version]$Settings.Version -gt [version]$language.LastVersion) { $language.Enabled = $false }
+    }
+    return $languages
+}
+
+function PostProcessing-Languages {
+    # languages.json of the version, which the language menu reads (main.js): only the languages built for it
+    param ([string]$Directory)
+    $json = ConvertTo-Json @($languages) -Depth 5
+    [System.IO.File]::WriteAllText((Join-Path $Directory "languages.json"), $json, [System.Text.UTF8Encoding]::new($false))
 }
 
 function Get-UserInput {
@@ -344,6 +356,11 @@ function Get-CommitInfo {
     $info = [ordered]@{ commit = "$commit" }
     $branch = git -C $RepositoryPath rev-parse --abbrev-ref HEAD 2>$null
     if ($branch -and $branch -ne "HEAD") { $info.branch = "$branch" }
+    else {
+        # The Stride of an older version is the tag of its release
+        $tag = git -C $RepositoryPath describe --tags --exact-match HEAD 2>$null
+        if ($tag) { $info.tag = "$tag" }
+    }
     # Commits of a local build might not be pushed, so only builds from GitHub Actions link to them
     if ($RepositoryUrl) { $info.url = "$RepositoryUrl/commit/$commit" }
     return $info
@@ -1224,6 +1241,7 @@ if ($isEnLanguage -or $isAllLanguages)
        PostProcessing-PageDates -Directory "$($Settings.SiteDirectory)/en" -Dates $versionDates -Sources en -BaseUrl "$($Settings.DocsUrl)/latest/en/"
        PostProcessing-Fixing404AbsolutePath -Directory "$($Settings.SiteDirectory)/en" -Base "/$($Settings.Version)/en/"
        PostProcessing-LinksToUnversionedSections -Directory "$($Settings.SiteDirectory)/en"
+       PostProcessing-Languages -Directory "$($Settings.SiteDirectory)/en"
    }
 
    if ($buildUnversioned)

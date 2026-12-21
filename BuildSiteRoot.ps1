@@ -150,6 +150,13 @@ if ($UnversionedDirectory) {
     Add-Rule UnversionedSectionWithLanguage @(New-PathCondition "^$version/$language/($sections)(/|$)") @(New-Redirect '/en/{url_path:seg2:99}' 'v={url_path:seg0}')
     Add-Rule UnversionedSectionOfLatest @(New-PathCondition "^latest/($sections)(/|$)") @(New-Redirect '/en/{url_path:seg1:99}')
     Add-Rule UnversionedSectionOfLatestWithLanguage @(New-PathCondition "^latest/$language/($sections)(/|$)") @(New-Redirect '/en/{url_path:seg2:99}')
+    # A translation isn't built after its LastVersion (languages.json): its pages of a later version go to the English ones, for good
+    foreach ($translation in Get-Content (Join-Path $PSScriptRoot "en/languages.json") -Raw -Encoding UTF8 | ConvertFrom-Json | Where-Object { $_.LastVersion }) {
+        $later = @($urls + 'latest' | Where-Object { [version]($_ -replace '^latest$', $versions.latest) -gt [version]$translation.LastVersion } | ForEach-Object { [regex]::Escape($_) })
+        if ($later) {
+            Add-Rule "Without$($translation.Name)" @(New-PathCondition "^($($later -join '|'))/$($translation.Code)(/|$)") @(New-Redirect '/{url_path:seg0}/en/{url_path:seg2:99}' -Type 'Moved')
+        }
+    }
     Add-Rule VersionedPathOfEn @(@(New-PathCondition '^en/') + @($enEntries | ForEach-Object { New-PathCondition $_ -Negate })) @(New-Redirect '/latest/en/{url_path:seg1:99}')
     # A version without a folder, i.e. the one in development, opened by nightly builds of Game Studio: latest has the same pages
     Add-Rule VersionWithoutFolderWithLanguage @((New-PathCondition "^$version/$language(/|$)"), (New-PathCondition "^($hosted)(/|$)" -Negate)) @(New-Redirect '/latest/en/{url_path:seg2:99}')
