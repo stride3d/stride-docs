@@ -25,7 +25,7 @@
                 <h2 class="card-title h5">📝 Release notes</h2>
                 <p class="card-text">What's in the latest version of Stride (and older versions too).</p>
             </div>
-            <p class="px-3 mb-4"><a class="stretched-link" href="ReleaseNotes/index.md">Find the Stride release notes</a></p>
+            <p class="px-3 mb-4"><a class="stretched-link" href="release-notes/index.md">Find the Stride release notes</a></p>
         </div>
     </div>
     <div class="col-md-6">
