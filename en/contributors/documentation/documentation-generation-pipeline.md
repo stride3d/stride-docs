@@ -44,7 +44,7 @@ In this part, we elaborate on the individual steps involved in the documentation
   - Sets the `$Version` parameter based on the `-Version` command-line argument or fetches it from `version.json` if the argument is not provided.
   - `-Sections` chooses the builds: `All` (default), `Versioned` (the version folder and the other languages) or `Unversioned` (`_site/en`, without API). The post-processing of each build doesn't read the output of the other one, so that each can be deployed alone.
 - **Read-LanguageConfigurations**
-  - Reads `languages.json` to identify which languages should be generated.
+  - Reads `languages.json` to identify which languages should be generated. A language whose `LastVersion` is older than the version built is left out: its translation stopped following the English pages.
 - **BuildAll**
   - Pre-configures some variables for non-interactive mode, effectively skipping the `Get-UserInput` step.
 - **Get-UserInput**
@@ -62,7 +62,7 @@ In this part, we elaborate on the individual steps involved in the documentation
 - **Remove-APIDoc**
   - Removes the generated API metadata.
 - **Restore-ApiMetadata**
-  - With `-ApiMetadata <path or URL>` or `-ArchivedApi`, takes the place of Generate-APIDoc: unzips an archive written by `Save-ApiMetadata.ps1` into `en/api`, with `-ArchivedApi` the archive of the version on the `api-metadata` release (see [API metadata archive](github-actions.md#api-metadata-archive)).
+  - With `-ApiMetadata <path or URL>` or `-ArchivedApi`, takes the place of Generate-APIDoc: unzips an archive written by `Save-ApiMetadata.ps1` into `en/api`, with `-ArchivedApi` the archive of the version on the `api-metadata` release. The builds of GitHub Actions pass the archive that `setup-stride` found or generated (see [API metadata archive](github-actions.md#api-metadata-archive)).
 - **Build-EnglishDoc**
   - Uses `docfx.exe` to build the versioned English documentation (all sections of `en\docfx.json` but the unversioned ones), incorporating the Stride API documentation if metadata is available.
 - **Build-UnversionedDoc**
@@ -73,6 +73,8 @@ In this part, we elaborate on the individual steps involved in the documentation
   - PostProcessing-PageDates
     - Writes "Last updated on" and the date of the last commit of the page's Markdown file before its "Edit this page" link, and that date as `<lastmod>` in `sitemap.xml` (for every build, and every language). The date comes from the history of the pages' checkout (`Get-PageDates`, the version's branch for an older version), so a page only changes when its Markdown does. Pages without Markdown (the API) get no date.
     - "Edit this page" of an older version opens the page on its branch (i.e. `master-4.4`): `Write-DocfxConfig` sets the branch of `_gitContribute`.
+  - PostProcessing-Languages
+    - Writes the `languages.json` of the version folder, which the language menu reads (`main.js`), with only the languages built for the version.
   - PostProcessing-Fixing404AbsolutePath
     - Modifies asset (CSS, JS, ) paths in `404.html` to be absolute, as the site serves the 404 page for any path (for both builds).
   - PostProcessing-LinksToUnversionedSections, PostProcessing-LinksToVersionedDocs

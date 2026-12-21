@@ -13,12 +13,12 @@ inputs:
     description: 'Skip API building when set to true'
     required: false
     default: 'false'
-  archived-api:
-    description: 'Build the API documentation from the archive of its metadata on the api-metadata release, without compiling Stride, when set to true'
-    required: false
-    default: 'false'
   stride-branch:
-    description: 'Stride branch to checkout (default: master-x.y for a master-x.y branch of stride-docs, master otherwise)'
+    description: 'Stride branch or tag to checkout (default: master-x.y for a master-x.y branch of stride-docs, master otherwise)'
+    required: false
+    default: ''
+  metadata-path:
+    description: 'The stride-docs checkout whose en/docfx.json generates the API metadata, i.e. the pages of an older version (default: the one of the build)'
     required: false
     default: ''
   sections:
@@ -29,6 +29,11 @@ inputs:
     description: 'Version to build (default: the highest of versions.json), i.e. an older version whose pages Copy-VersionContent.ps1 copied'
     required: false
     default: ''
+
+outputs:
+  api-metadata:
+    description: 'The archive of the API metadata of this build that the api-metadata release lacks (see Save-ApiMetadata.ps1), compiled or from the cache; empty when the release has it or the build has no API'
+    value: ${{ steps.api.outputs.release == 'false' && steps.api.outputs.archive || '' }}
 
 runs:
   using: "composite"
@@ -73,6 +78,78 @@ runs:
       echo "Stride branch: $branch"
       echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
+  # A specific, tested version of DocFX: an update can change the generated pages
+  # (i.e. the 404 page relies on internals of the modern template, see Upgrading Docfx in docfx.md)
+  - name: Install DocFX
+    run: dotnet tool update -g docfx --version 2.81.0
+    shell: pwsh
+
+  # Compiling Stride for the API metadata takes minutes: an archive of it (see Save-ApiMetadata.ps1) takes its place when it was
+  # generated from the same Stride commit, with the same docfx and the same configuration (the metadata section of en/docfx.json and
+  # filterConfig.yml). The one of the version on the api-metadata release, which only production deploys write, else the one a
+  # build of this branch or of master compiled (Actions cache), else the build compiles Stride and caches its archive
+  - name: Look for the API metadata on the release
+    id: api
+    if: inputs.sections != 'unversioned' && inputs.skip-api-building != 'true'
+    env:
+      STRIDE_REF: ${{ steps.stride-branch.outputs.branch }}
+      METADATA_PATH: ${{ inputs.metadata-path || env.DOCS_PATH }}
+      VERSION: ${{ inputs.version }}
+    run: |
+      $version = $env:VERSION
+      if (-not $version) {
+        $version = (Get-Content "$env:DOCS_PATH/versions.json" -Raw | ConvertFrom-Json).docs.url | Sort-Object { [version]$_ } | Select-Object -Last 1
+      }
+      # The commit of a tag is the one its ^{} line gives when the tag is annotated
+      $refs = @{}
+      git ls-remote https://github.com/stride3d/stride "refs/heads/$env:STRIDE_REF" "refs/tags/$env:STRIDE_REF" | ForEach-Object {
+        $commit, $ref = $_ -split "`t"; $refs[$ref] = $commit
+      }
+      $commit = @("refs/tags/$env:STRIDE_REF^{}", "refs/tags/$env:STRIDE_REF", "refs/heads/$env:STRIDE_REF" | ForEach-Object { $refs[$_] } | Where-Object { $_ })[0]
+      if (-not $commit) {
+        if ($env:STRIDE_REF -notmatch '^[0-9a-f]{40}$') { throw "Stride has no branch or tag $env:STRIDE_REF." }
+        $commit = $env:STRIDE_REF
+      }
+      $docfx = "$(docfx --version | Select-Object -First 1)".Trim()
+      $configuration = (Get-Content "$env:METADATA_PATH/en/docfx.json" -Raw | ConvertFrom-Json).metadata | ConvertTo-Json -Depth 20 -Compress
+      $filter = "$env:METADATA_PATH/en/filterConfig.yml"
+      if (Test-Path $filter) { $configuration += (Get-Content $filter -Raw).Replace("`r", '') }
+      $config = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($configuration))).Substring(0, 16).ToLowerInvariant()
+      Write-Host "API metadata of $version`: Stride $env:STRIDE_REF ($commit), docfx $docfx, configuration $config"
+
+      $released = "$env:RUNNER_TEMP/api-metadata-release/api-metadata-$version.zip"
+      New-Item -ItemType Directory -Force (Split-Path $released) | Out-Null
+      $info = $null
+      try {
+        Invoke-WebRequest "https://github.com/stride3d/stride-docs/releases/download/api-metadata/api-metadata-$version.zip" -OutFile $released
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $zip = [System.IO.Compression.ZipFile]::OpenRead($released)
+        try {
+          $reader = [System.IO.StreamReader]::new($zip.GetEntry('api-metadata.json').Open())
+          $info = $reader.ReadToEnd() | ConvertFrom-Json
+          $reader.Dispose()
+        } finally { $zip.Dispose() }
+      } catch {
+        Write-Host "No archive of $version on the release: $($_.Exception.Message)"
+      }
+      if ($info -and $info.stride.commit -eq $commit -and $info.docfx -eq $docfx -and $info.config -eq $config) {
+        Write-Host "The archive of the release, generated $($info.date), has the same sources: Stride isn't compiled"
+        $release = 'true'; $archive = $released
+      } else {
+        if ($info) { Write-Host "The archive of the release was generated from Stride $($info.stride.commit), docfx $($info.docfx), configuration $($info.config)" }
+        $release = 'false'; $archive = "$env:RUNNER_TEMP/api-metadata/api-metadata-$version.zip"
+      }
+      "version=$version", "config=$config", "release=$release", "archive=$archive", "key=api-metadata-$version-$commit-$docfx-$config" | Add-Content $env:GITHUB_OUTPUT
+    shell: pwsh
+
+  - name: Look for the API metadata in the cache
+    id: cache
+    if: steps.api.outputs.release == 'false'
+    uses: actions/cache/restore@v4
+    with:
+      path: ${{ runner.temp }}/api-metadata
+      key: ${{ steps.api.outputs.key }}
+
   # The API needs the sources. Without it (archived metadata or none), the build only reads docs/ (upgrade guide, diagnostics,
   # architecture pages) and the code samples that the tutorials include (samples/Tutorials)
   - name: Checkout Stride (note the LFS)
@@ -81,8 +158,8 @@ runs:
       repository: stride3d/stride
       token: ${{ inputs.github-token }}
       path: stride
-      lfs: ${{ inputs.archived-api != 'true' && inputs.skip-api-building != 'true' }}
-      sparse-checkout: ${{ (inputs.archived-api == 'true' || inputs.skip-api-building == 'true') && format('docs{0}samples/Tutorials', fromJSON('"\n"')) || '' }}
+      lfs: ${{ steps.api.outputs.release == 'false' && steps.cache.outputs.cache-hit != 'true' }}
+      sparse-checkout: ${{ !(steps.api.outputs.release == 'false' && steps.cache.outputs.cache-hit != 'true') && format('docs{0}samples/Tutorials', fromJSON('"\n"')) || '' }}
       ref: ${{ steps.stride-branch.outputs.branch }}
 
   # The images of docs/ only: the LFS of the checkout above would fetch those of the whole repository.
@@ -90,7 +167,7 @@ runs:
   # checkout downloads one by one (over 10 minutes). Checked out again, docs/ goes through the LFS filter, which downloads
   # only its own files. Stride 4.3 and older have no docs/
   - name: Pull the LFS files of the Stride docs
-    if: inputs.archived-api == 'true' || inputs.skip-api-building == 'true'
+    if: ${{ !(steps.api.outputs.release == 'false' && steps.cache.outputs.cache-hit != 'true') }}
     run: |
       if (Test-Path docs) {
         git lfs install --local
@@ -99,6 +176,35 @@ runs:
       }
     working-directory: stride
     shell: pwsh
+
+  # MSBuild resolves the SDK of the Stride projects from the global.json above them, i.e. 8.0.300 for 4.2
+  - name: .NET SDK of Stride
+    if: steps.api.outputs.release == 'false' && steps.cache.outputs.cache-hit != 'true' && hashFiles('stride/global.json') != ''
+    uses: actions/setup-dotnet@v5
+    with:
+      global-json-file: stride/global.json
+
+  # With the en/docfx.json of the version's own pages: the projects of its API differ from one version to the next
+  - name: Generate the API metadata
+    if: steps.api.outputs.release == 'false' && steps.cache.outputs.cache-hit != 'true'
+    working-directory: ${{ inputs.metadata-path || env.DOCS_PATH }}
+    run: |
+      # docfx 2.59 and older (4.0) named the folder of the projects "cwd", which docfx 2.81 ignores: it knows only "src"
+      $configuration = Get-Content en/docfx.json -Raw
+      if ($configuration -match '"cwd":') { $configuration -replace '"cwd":', '"src":' | Set-Content en/docfx.json -NoNewline }
+      docfx metadata en/docfx.json
+      if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      & "$env:GITHUB_WORKSPACE/$env:DOCS_PATH/Save-ApiMetadata.ps1" -Version ${{ steps.api.outputs.version }} -DocsPath . -StridePath "$env:GITHUB_WORKSPACE/stride" `
+        -Config ${{ steps.api.outputs.config }} -OutputPath "${{ steps.api.outputs.archive }}"
+    shell: pwsh
+
+  # For the next builds of this commit: production deploys upload the archive to the release
+  - name: Cache the API metadata
+    if: steps.api.outputs.release == 'false' && steps.cache.outputs.cache-hit != 'true'
+    uses: actions/cache/save@v4
+    with:
+      path: ${{ runner.temp }}/api-metadata
+      key: ${{ steps.api.outputs.key }}
 
   # - name: Install MSVC ARM64/ARM64EC build tools - Temporary
   #   run: |
@@ -125,12 +231,6 @@ runs:
   #     ) -Wait -NoNewWindow
   #   shell: pwsh
 
-  # A specific, tested version of DocFX: an update can change the generated pages
-  # (i.e. the 404 page relies on internals of the modern template, see Upgrading Docfx in docfx.md)
-  - name: Install DocFX
-    run: dotnet tool update -g docfx --version 2.81.0
-    shell: pwsh
-
   # - name: Prebuild Stride
   #   run: dotnet build build\Stride.sln -c Release
   #   working-directory: stride
@@ -148,8 +248,8 @@ runs:
         $arguments += '-SkipApiBuilding'
       }
 
-      if ('${{ inputs.archived-api }}' -eq 'true') {
-        $arguments += '-ArchivedApi'
+      if ('${{ steps.api.outputs.archive }}') {
+        $arguments += '-ApiMetadata', '${{ steps.api.outputs.archive }}'
       }
 
       $arguments += '-Sections', '${{ inputs.sections }}'

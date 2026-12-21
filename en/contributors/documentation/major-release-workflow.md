@@ -4,6 +4,8 @@ Assuming the transition is from version `4.1` to `4.2`, and that the Stride sour
 
 Before starting, create the `master-4.1` branch from `master`: it keeps the pages of `4.1` once `master` documents `4.2`. On it, delete `.github/workflows/stride-docs-deploy-azure.yml`: once `master` documents `4.2`, **Deploy Stride Docs** deploys `4.1` from `master` (**Versions** `4.1`), with the template of `master` (see [Older versions](github-actions.md#older-versions)), and a deploy from `master-4.1` would bring back its template of that time.
 
+The documentation doesn't have to start `4.2` when Stride does. Once Stride has its `master-4.1` branch, the version of `master`, still `4.1`, takes its API from that branch instead of Stride's `master`, which has moved on to `4.2`. Once `master` documents `4.2`, it takes Stride's `master`, and `4.1` its latest stable release, `releases/4.1.*` (its branch while it has none). See [API metadata archive](github-actions.md#api-metadata-archive).
+
 1. Update `manual\install-and-update\requirements.md` to reflect the new .NET version references
 1. Create `release-notes\4.2.md` with the release notes for version `4.2`
    - Use [GitHub Release](https://github.com/stride3d/stride/releases) to generate a list of **What's Changed**, once the new tag is added, following the TeamCity build

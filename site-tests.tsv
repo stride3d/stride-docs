@@ -25,6 +25,10 @@
 /{latest}/en/does-not-exist.html	404
 /4.4/en/index.html	200
 /4.0/en/index.html	200
+# Japanese stops at 4.1 (LastVersion of languages.json)
+/4.0/jp/index.html	200
+/4.4/jp/manual/index.html	301	/4.4/en/manual/index.html
+/latest/jp/	301	/latest/en/
 # Versions without a folder go to latest
 /3.0/en/manual/index.html	302	/latest/en/manual/index.html
 /2.1/manual/index.html	302	/latest/en/manual/index.html
@@ -57,6 +61,6 @@
 /4.4/en/ReleaseNotes/ReleaseNotes.md	302	/en/release-notes/4.4.md
 /4.4/ReleaseNotes/media/a.png	302	/en/release-notes/media/a.png
 /4.0/en/API/toc.html	301	/4.0/en/api/toc.html
-/latest/jp/Manual/index.html	301	/latest/jp/manual/index.html
+/4.1/jp/Manual/index.html	301	/4.1/jp/manual/index.html
 /4.2/en/Tutorials/	301	/4.2/en/tutorials/
 /{latest}/en/api/Stride.Engine.Entity.html	200
