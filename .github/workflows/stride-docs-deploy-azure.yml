@@ -296,23 +296,30 @@ jobs:
 
     # The Stride branch gives the API, the docs/ folder (upgrade guide, diagnostics, architecture pages) and the code samples of
     # the tutorials. en/ has no API: it only needs docs/
-    - name: Run Global Setup
+    - name: Set up Stride and its API metadata
       id: setup
       uses: ./stride-docs/.github/actions/setup-stride
       with:
         github-token: ${{ secrets.GITHUB_TOKEN }}
         # A deploy replaces the whole folder: production always gets everything
-        skip-pdf-building: ${{ inputs.slot != 'production' && inputs.skipPdfBuilding }}
         skip-api-building: ${{ matrix.sections == 'unversioned' || (matrix.pages == '' && inputs.slot != 'production' && inputs.skipApiBuilding) }}
         stride-branch: ${{ matrix.strideRef }}
         metadata-path: ${{ matrix.pages != '' && 'content' || '' }}
         sections: ${{ matrix.sections }}
         version: ${{ matrix.version }}
 
+    - name: Build the documentation
+      uses: ./stride-docs/.github/actions/build-docs
+      with:
+        skip-pdf-building: ${{ inputs.slot != 'production' && inputs.skipPdfBuilding }}
+        api-metadata: ${{ steps.setup.outputs.api-archive }}
+        sections: ${{ matrix.sections }}
+        version: ${{ matrix.version }}
+
     # The API metadata that the api-metadata release lacks: a production deploy uploads it there once the version is deployed
     - name: Upload the archive of the API metadata
       if: inputs.slot == 'production' && steps.setup.outputs.api-metadata != ''
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: api-metadata-${{ matrix.name }}
         path: ${{ steps.setup.outputs.api-metadata }}
@@ -343,7 +350,7 @@ jobs:
       shell: pwsh
 
     - name: Upload the folder
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: site-${{ matrix.name }}
         path: ${{ runner.temp }}/site
@@ -376,7 +383,7 @@ jobs:
           /en/languages.json
 
     - name: Download the folders
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         pattern: site-*
         merge-multiple: true
@@ -384,7 +391,7 @@ jobs:
 
     # Variables of the environment: the managed identity of the slot, see deployment-azure.md
     - name: Sign in to Azure
-      uses: azure/login@v2
+      uses: azure/login@v3
       with:
         client-id: ${{ vars.AZURE_CLIENT_ID }}
         tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -552,7 +559,7 @@ jobs:
     # None when every build used the archive of the release
     - name: Download the archives of the API metadata
       if: env.SLOT == 'production'
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         pattern: api-metadata-*
         merge-multiple: true

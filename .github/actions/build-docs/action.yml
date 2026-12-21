@@ -1,0 +1,44 @@
+name: 'Build the documentation'
+description: 'Runs BuildDocs.ps1 (build-all.bat) in the stride-docs checkout, after setup-stride, with the API metadata it found or generated'
+
+inputs:
+  skip-pdf-building:
+    description: 'Skip PDF building when set to true'
+    required: false
+    default: 'false'
+  api-metadata:
+    description: 'The archive of the API metadata, the api-archive output of setup-stride; without it, the documentation has no API'
+    required: false
+    default: ''
+  sections:
+    description: 'Builds to run: all, versioned (the version folder) or unversioned (en/, without API)'
+    required: false
+    default: 'all'
+  version:
+    description: 'Version to build (default: the highest of versions.json), i.e. an older version whose pages Copy-VersionContent.ps1 copied'
+    required: false
+    default: ''
+
+runs:
+  using: "composite"
+
+  # A step of its own, apart from setup-stride: the log of a composite action is one step, and BuildDocs.ps1 folds its phases into
+  # groups of that log
+  steps:
+  - name: Build documentation
+    env:
+      SKIP_PDF_BUILDING: ${{ inputs.skip-pdf-building }}
+      API_METADATA: ${{ inputs.api-metadata }}
+      SECTIONS: ${{ inputs.sections }}
+      VERSION: ${{ inputs.version }}
+    run: |
+      $arguments = @()
+      if ($env:SKIP_PDF_BUILDING -eq 'true') { $arguments += '-SkipPdfBuilding' }
+      # The API comes from setup-stride, never from BuildDocs.ps1 itself, which would compile Stride again
+      if ($env:API_METADATA) { $arguments += '-ApiMetadata', $env:API_METADATA } else { $arguments += '-SkipApiBuilding' }
+      $arguments += '-Sections', $env:SECTIONS
+      if ($env:VERSION) { $arguments += '-Version', $env:VERSION }
+
+      ./build-all.bat @arguments
+    working-directory: ${{ env.DOCS_PATH }}
+    shell: pwsh
