@@ -121,6 +121,7 @@ try {
 
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     if (Test-Path $OutputPath) { Remove-Item $OutputPath }
+    New-Item -ItemType Directory -Force (Split-Path $OutputPath) | Out-Null
     [System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $OutputPath, [System.IO.Compression.CompressionLevel]::Optimal, $false)
 } finally {
     Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
