@@ -6,8 +6,7 @@ You don't need to touch these workflows to contribute content. This page is here
 
 | Workflow file | Name in the Actions tab | Trigger | Target |
 | --- | --- | --- | --- |
-| [stride-docs-deploy-azure.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-deploy-azure.yml) | Deploy Stride Docs to Azure Web App 🚀 | Manual, from `master` | The folder of the version that `master` documents (i.e. `4.4/`), the unversioned sections (`en/`) and the root files (`versions.json`, `web.config`, `robots.txt`) of the Azure Web App `stride-doc`, slot **staging** or **Production** |
-| [stride-docs-rebuild-versions.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-rebuild-versions.yml) | Rebuild the older documentation versions 🔁 | Manual, from `master` | The folders of the older versions (`4.3/`, `4.2/`, ...), built with the template of `master`, same slots |
+| [stride-docs-deploy-azure.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-deploy-azure.yml) | Deploy Stride Docs 🚀 | Manual, from `master` | Any of the version folders (`4.5/`, `4.4/`, ...), the unversioned sections (`en/`), the root files and the Front Door rules, on the **staging** or **production** site (Azure Storage behind Azure Front Door) |
 | [stride-docs-api-metadata.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-api-metadata.yml) | Archive the API metadata of a version 📦 | Manual, from `master` | The API metadata of a version on the `api-metadata` release |
 | [stride-docs-github.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-github.yml) | Build Stride Docs for GitHub Staging | Manual only | GitHub Pages in your own fork |
 | [stride-docs-test-build.yml](https://github.com/stride3d/stride-docs/blob/master/.github/workflows/stride-docs-test-build.yml) | Build Stride Docs - Test Build | Manual only | Nothing, build artifact only |
@@ -18,13 +17,11 @@ You don't need to touch these workflows to contribute content. This page is here
 flowchart LR
     PR[Pull request] --> master[master branch]
     master -.->|manual| WD[stride-docs-deploy-azure.yml]
-    master -.->|manual| WR[stride-docs-rebuild-versions.yml]
-    old[master-4.3, ... branches] -->|their pages| WR
+    old[master-4.4, ... branches] -->|their pages| WD
     master -.->|manual dispatch only| WG[stride-docs-github.yml]
     master -.->|manual dispatch only| WT[stride-docs-test-build.yml]
 
-    WD --> AV["Azure: the version of master (4.4/),<br/>en/, versions.json, web.config, robots.txt"]
-    WR --> AO["Azure: the older versions (4.3/, 4.2/, ...)"]
+    WD --> AV["Azure: the version folders (4.5/, 4.4/, ...),<br/>en/, versions.json, robots.txt, Front Door rules"]
     WG --> GH[GitHub Pages]
     WT --> AA[Artifact only, no deployment]
 ```
@@ -32,12 +29,14 @@ flowchart LR
 The site hosts the documentation of several versions, each in its own folder (`4.4/`, `4.3/`, ...), the sections that aren't versioned in `en/` (contributing, community resources and release notes, see `unversioned` in `versions.json`), and a few files at its root shared by all versions:
 
 - `versions.json` lists the versions shown in the version selector and which one is the latest
-- `web.config` serves `/latest/` from the latest version folder, and holds the redirection rules, i.e. from the unversioned sections of every version to `en/`, and from a version that has no folder on the site (i.e. the version in development) to `/latest/`
 - `robots.txt` keeps search engines on `/latest/`
+- `404.html` is the page of every path that doesn't exist
 
-Every deploy runs from `master` and only replaces the folders it built. The version that `master` documents (the highest of `versions.json`) is deployed by **Deploy Stride Docs to Azure Web App**. The older versions keep their pages on their own branch (`master-4.3` for 4.3, ...), and **Rebuild the older documentation versions** builds them with the template and scripts of `master` (see [Older versions](#older-versions)), so that every version looks the same. The root files are always deployed from `master`, with the unversioned sections, so deploying an older version never changes which version is the latest. Making a version the latest one is a change to `versions.json` followed by a deploy of the unversioned sections (**Sections** `unversioned`), which doesn't rebuild any version.
+With them come the rules of Azure Front Door, which serves the site: they serve `/latest/` from the latest version folder, and hold the redirects, i.e. from the unversioned sections of every version to `en/`, and from a version that has no folder on the site (i.e. the version in development) to `/latest/`.
 
-`master` is the default branch and the target for pull requests. **Nothing is deployed automatically**, a maintainer runs the deployment manually from the **Actions** tab, choosing the workflow, the Azure slot (staging or production), and the sections or the versions.
+Every deploy runs from `master` and only replaces the folders it built. The version that `master` documents (the highest of `versions.json`) is built from `master`. The older versions keep their pages on their own branch (`master-4.4` for 4.4, ...), and are built with the template and scripts of `master` (see [Older versions](#older-versions)), so that every version looks the same. The root files and the rules are always deployed from `master`, with the unversioned sections, so deploying an older version never changes which version is the latest. Making a version the latest one is a change to `versions.json` followed by a deploy of that version and the unversioned sections.
+
+`master` is the default branch and the target for pull requests. **Nothing is deployed automatically**, a maintainer runs the deployment manually from the **Actions** tab, choosing the slot (staging or production), the versions, and whether to deploy the unversioned sections.
 
 ## Who can run these workflows
 
@@ -51,7 +50,7 @@ The Azure workflow guards its job with a repository check:
 if: github.repository == 'stride3d/stride-docs'
 ```
 
-This means that in a fork it doesn't merely fail, its job is **skipped entirely** and the run finishes grey rather than red. Deploying to Azure from a fork would require your own Azure Web App, your own publish profile secrets and removing that guard, which is described in [Setting up a new Azure Web App](deployment-azure.md#setting-up-a-new-azure-web-app).
+This means that in a fork it doesn't merely fail, its job is **skipped entirely** and the run finishes grey rather than red. Deploying to Azure from a fork would require your own storage account, Front Door and Azure identity, and removing that guard, see [Setting up a slot](deployment-azure.md#setting-up-a-slot).
 
 The two workflows without that guard, `stride-docs-github.yml` and `stride-docs-test-build.yml`, are the ones intended for contributors:
 
@@ -113,83 +112,78 @@ Every workflow that can be dispatched manually offers the same three inputs:
 
 Both skip options default to `true` because they are the slowest parts of the build. Leave them on for a quick content preview; turn them off when you specifically need to check the API reference or the PDF output.
 
-The deploy workflow is the exception: both options only apply to staging, a production deploy always builds the API reference and the PDF. A deploy replaces the whole version folder, so a version deployed without them would lose them. **Skip API building** also defaults to `false`.
+The deploy workflow is the exception: both options only apply to staging, a production deploy always builds the API reference and the PDF. A deploy replaces the whole version folder, so a version deployed without them would lose them. **Skip API building** also defaults to `false`, and only applies to the version of the branch: the older versions build their API from its [archive](#api-metadata-archive).
 
 ## Azure workflow
 
-The Azure workflow, `stride-docs-deploy-azure.yml`, deploys to the Azure Web App `stride-doc`. The **slot** input chooses where:
+The Azure workflow, `stride-docs-deploy-azure.yml` (**Deploy Stride Docs**), uploads the documentation to the static website of an Azure Storage account, which Azure Front Door serves. The **slot** input chooses where:
 
 | | Production | Staging |
 | --- | --- | --- |
-| `app-name` | `stride-doc` | `stride-doc` |
-| `slot-name` | `Production` | `staging` |
+| Storage account | `stridedocs` | `stridedocsstaging` |
+| Front Door endpoint and rule set | `stride-doc`, `StrideDocRules` | `stride-doc-staging`, `StrideDocStagingRules` |
 | GitHub environment | `Production` | `Staging` from `master` and `master-*`, `Staging-branch` from other branches |
-| Publish profile | Secret `AZURE_PUBLISH_PROFILE` of the `Production` environment | Secret `AZURE_PUBLISH_PROFILE` of the `Staging` and `Staging-branch` environments (the same staging slot profile) |
-| URL | [doc.stride3d.net](https://doc.stride3d.net/) | [stride-doc-staging.azurewebsites.net](https://stride-doc-staging.azurewebsites.net/latest/en/index.html) |
+| Azure identity | `stride-frontdoor-purge` | `stride-docs-staging-deploy` |
+| URL | [doc.stride3d.net](https://doc.stride3d.net/) | [stride-doc-staging-fgg4e0a6h7c6hvcb.z01.azurefd.net](https://stride-doc-staging-fgg4e0a6h7c6hvcb.z01.azurefd.net/latest/en/index.html) |
 
-For production, it also purges the cache of [Azure Front Door](deployment-azure.md#azure-front-door-cache), which serves `doc.stride3d.net`. It signs in to Azure with the variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` of the `Production` environment, without any secret.
-
-Each publish profile is a secret of its environment, so only jobs running in that environment can use it:
+The deploy job signs in to Azure as the identity of its environment, with the variable `AZURE_CLIENT_ID` of that environment and the repository variables `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`. The identity trusts the jobs of that environment only (a federated credential), so GitHub stores no secret. Only jobs running in the environment can deploy:
 
 - `Production` only accepts the branches `master` and `master-*`, and has the team `stride-website-publishers` as required reviewers: a deployment waits until one of its members approves it (**Review deployments** on the run page), even when they started it themselves
 - `Staging` only accepts the branches `master` and `master-*`, without approval, since what reached them went through a pull request or an admin
-- `Staging-branch` accepts any branch, to test a branch on staging, with the same required reviewers as `Production`: a branch can change the workflow it runs, so only an approval keeps the staging publish profile from it
+- `Staging-branch` accepts any branch, to test a branch on staging, with the same required reviewers as `Production`: a branch can change the workflow it runs, so only an approval lets it reach the staging site
 
-It uses [Azure Web Apps Deploy v3](https://github.com/Azure/webapps-deploy) with a `target-path`, which deploys only into that path of the site. Nothing outside of it is removed, so the other versions stay untouched.
+For how the storage accounts, Front Door and the identities are set up, see [Deployment](deployment-azure.md).
 
-For how the Azure Web App itself is configured, see [Deployment](deployment-azure.md).
+### Inputs
 
-### Sections
-
-The workflow runs from `master`, and deploys the version it documents (the highest of `versions.json`). Its **Sections** input chooses what it deploys:
-
-| Sections | Deploys | Takes |
+| Input | Default | Effect |
 | --- | --- | --- |
-| `all` (default) | The version folder (i.e. `4.4/`), and from `master` the unversioned sections (`en/`) and the root files, in that order | About 19 minutes, most of it the API and the upload of the version folder |
-| `versioned` | The version folder only | Almost as long as `all` |
-| `unversioned` | The unversioned sections (release notes, contributing, community resources, upgrade guide), then the root files: `versions.json`, `web.config` and `robots.txt`. Only from `master`, the run fails from another branch | About 5 minutes, without the API |
+| **Versions** | empty | The versions to deploy, separated by spaces (i.e. `4.5 4.4`), or `all`. Empty: the highest of `versions.json`, which the branch documents |
+| **Unversioned** | `true` | Also deploys the unversioned sections (release notes, contributing, community resources, upgrade guide), the root files and the Front Door rules. To production, only from `master` |
+| **Skip PDF building**, **Skip API building**, **Archived API**, **Stride branch** | | Apply to the version of the branch (see [Manual run inputs](#manual-run-inputs) and [API metadata archive](#api-metadata-archive)) |
 
-The root files deploy with the unversioned sections because they depend on each other: `web.config` redirects the unversioned sections of `versions.json`, and the search of `en/` holds the pages of the latest version of `versions.json`.
+The root files deploy with the unversioned sections because they depend on each other: the rules redirect the unversioned sections of `versions.json`, and the search of `en/` holds the pages of the latest version of `versions.json`.
 
-The links between the two builds don't depend on the other build (see [Generation Pipeline](documentation-generation-pipeline.md)), so a deploy of one of them links to the other like a full deploy does. A change that spans the version and the unversioned sections needs `all`, for example a manual page that links to a new release notes or upgrade guide page, or a page moved between them.
+The links between the two builds don't depend on the other build (see [Generation Pipeline](documentation-generation-pipeline.md)), so a deploy of one of them links to the other like a full deploy does. A change that spans a version and the unversioned sections needs both, for example a manual page that links to a new release notes or upgrade guide page, or a page moved between them.
 
-The older versions aren't deployed from their branch, which has their old template and scripts: see [Older versions](#older-versions).
+### What a run does
 
-1. Writes the run summary, in a short job of its own, before the deploy job waits for its approval (see [Changes of a run](#changes-of-a-run) below)
-1. Builds the documentation (`-Sections` of `BuildDocs.ps1`): the version folder in `_site` (i.e. `4.4/`) being the highest version of the branch's `versions.json`, and the unversioned sections (`_site/en`)
-1. Deploys the version folder to `/home/site/wwwroot/4.4` with `clean: true`, which replaces its whole content, so pages removed from the documentation are removed from the site too
-1. Deploys the unversioned sections to `/home/site/wwwroot/en` the same way
-1. Deploys the search index of each folder it didn't build, without `clean` (see [Search index](#search-index) below)
-1. Checks, on the Azure Web App itself, that `build.json` of each deployed folder has the commit just built, and that each search index deployed alone is the one just merged
-1. With the unversioned sections, deploys the root files and checks them (see [Root files](#root-files) below). They come last, so that their redirects only point to pages already deployed
-1. Moves the tag of each deployed section to the commit just built: `deployed/production/4.4`, and `deployed/production/unversioned` for the unversioned sections and the root files, or `deployed/staging/...` for staging. `git log deployed/production/4.4..master` lists what the next deploy of 4.4 brings. A plain `git fetch` doesn't move a tag you already have: update them with `git fetch --tags --force`
-1. For production, archives the API metadata of the version folder (see [API metadata archive](#api-metadata-archive) below)
-1. For production, creates a **draft** GitHub Release `2.0.0.<run number>` on the commit just built, so that publishing it tags that commit. The release and the tags are why this workflow requests `contents: write` permission
-1. For production, purges the Azure Front Door cache of what it deployed: the version folder (i.e. `/4.4/*`), `/latest/*` when it's the latest version, and each search index deployed alone. With the unversioned sections, it purges everything: `web.config` of the root files changes the redirects of every version and what `/latest/` serves
+1. A short first job lists the builds, and writes the run summary before the deploy job waits for its approval (see [Changes of a run](#changes-of-a-run) below)
+1. One build job per folder, in parallel on Windows runners: each version (`-Sections Versioned`), and `en/` (`-Sections Unversioned`). The version of the branch is built from the branch, the older versions from the pages of their branch (see [Older versions](#older-versions)). Each job writes the number of HTML files and the docfx warnings by kind in the summary, and uploads its folder as an artifact
+1. One deploy job, on Linux, with one approval of the environment:
+   1. With the unversioned sections, generates the root files and the rules with [`BuildSiteRoot.ps1`](documentation-generation-pipeline.md) (see [Root files](#root-files) below), and copies the 404 page of the latest version to `404.html`
+   1. Merges the search indexes (see [Search index](#search-index) below)
+   1. Uploads with `azcopy sync` each folder it built: only the files that changed are uploaded (it compares their MD5), and the files that the folder no longer has are deleted. Then it copies the other files alone: the search indexes of folders it didn't build, and the root files. The summary lists each folder with the time it took, usually seconds
+   1. Checks that `build.json` of each folder on the storage account is the one just built
+   1. With the unversioned sections, applies the rules to the rule set of the slot with `Update-FrontDoorRules.ps1`. It writes only the rules that changed, and waits until Front Door has them. They come last, so that their redirects only point to pages already deployed
+   1. For production, purges the Front Door cache of what it deployed: the version folders (i.e. `/4.4/*`), or everything with the unversioned sections or the latest version, whose rules and 404 page reach every path
+   1. Checks the site through Front Door with `Test-Site.ps1`, which makes the requests of `site-tests.tsv` (redirects, headers, pages). Front Door takes a few minutes to apply a purge, and up to 45 minutes to apply new rules, so the failed checks are made again every minute until then
+   1. Moves the tag of each deployed folder to the commit of its pages: `deployed/production/4.4` (the head of `master-4.4` that it was built from), and `deployed/production/unversioned` for the unversioned sections and the root files, or `deployed/staging/...` for staging. `git log deployed/production/4.4..master-4.4` lists what the next deploy of 4.4 brings. A plain `git fetch` doesn't move a tag you already have: update them with `git fetch --tags --force`
+   1. For production, uploads the API metadata of the version of the branch (see [API metadata archive](#api-metadata-archive) below), and creates a **draft** GitHub Release `2.0.0.<run number>` on the commit just built, so that publishing it tags that commit. The release and the tags are why this workflow requests `contents: write` permission
 
-The whole deploy is one job, so a production deploy waits for one approval, and no other run deploys to the slot between the documentation and the root files.
+The whole deploy is one job, so a production deploy waits for one approval, and no other run deploys to the slot between the documentation and the rules. If a build fails, nothing is deployed.
 
-The workflow deploys to a slot one run at a time, and the others wait in line. A newer run from the same branch, with the same slot and sections, cancels the older one, also while it waits for approval, so only the latest run can be approved. To go back to an earlier version, revert it on its branch, or re-run the older run of the workflow.
+The workflow deploys to a slot one run at a time, and the others wait in line. A newer run from the same branch, with the same slot and inputs, cancels the older one, also while it waits for approval, so only the latest run can be approved. To go back to an earlier version, revert it on its branch and deploy again, or re-run the older run of the workflow.
 
 #### Changes of a run
 
-The summary of a run lists what it changes on the slot, so that an approver can check it on the run page before **Review deployments**. For each folder the run deploys, it reads the `build.json` that the slot serves for it, and gives:
+The summary of a run lists what it changes on the slot, so that an approver can check it on the run page before **Review deployments**. For each folder the run deploys, it reads the `build.json` that the storage account serves for it, and gives:
 
 - The commit and run that deployed it, and the Stride commits since its Stride commit, which change the API and the architecture pages
 - A link to the comparison of the two commits on GitHub
-- The commits that change the folder's pages: `en/` without the unversioned sections for the version folder, the unversioned sections for `en/`, and `versions.json`, `web.config`, `robots.txt` and `BuildSiteRoot.ps1` for the root files
+- The commits that change the folder's pages: `en/` without the unversioned sections for a version folder (on the branch of an older version), the unversioned sections for `en/`, and `versions.json`, `web.config`, `robots.txt` and `BuildSiteRoot.ps1` for the root files
 - Their files, each linked to its diff in the comparison
 - The other commits since, such as build scripts, workflows or other sections
 - A warning when the deployed commit has commits that the run's commit doesn't, whose changes the run removes
 
-A folder deployed before deploys wrote `build.json` (`4.2/` and older) has no summary. The summary is informative only: when it fails, the deploy goes on.
+The template of every folder is the one of the run's commit. The summary is informative only: when it fails, the deploy goes on.
 
 #### Search index
 
-The search index of a page has the pages of both builds: `<version>/en/index.json` has that version and the unversioned sections, `/en/index.json` has the latest version (`latest` of the `versions.json` deployed with it) and the unversioned sections, so that its results open in `/latest/`. A deploy merges what it built with the other half taken from the indexes deployed on its slot (`-SearchIndexSite` of `BuildDocs.ps1`), and updates the index of the other side too:
+The search index of a page has the pages of both builds: `<version>/en/index.json` has that version and the unversioned sections, `/en/index.json` has the latest version (`latest` of the `versions.json` deployed with it) and the unversioned sections, so that its results open in `/latest/`. Each build writes the index of its own pages, and the deploy job merges them with `Merge-SearchIndex.ps1`, taking the half it didn't build from the storage account of the slot:
 
-- A deploy of the version folder takes the unversioned pages from `/en/index.json`. When it's the latest version, it also deploys `/en/index.json` with the new versioned pages.
-- A deploy of the unversioned sections takes the versioned pages from `/<latest>/en/index.json` (or from its own build when it built the latest version), and also deploys `/<latest>/en/index.json` with the new unversioned pages.
+- A version folder takes the unversioned pages from `/en/index.json`. When it's the latest version, `/en/index.json` is also deployed with its new versioned pages.
+- The unversioned sections take the versioned pages from `/<latest>/en/index.json` (or from the latest version, when the run built it), and `/<latest>/en/index.json` is also deployed with the new unversioned pages.
 
 The index of another version gets the current unversioned pages at its next deploy.
 
@@ -197,47 +191,38 @@ The documentation of a version not released yet (a beta) can be deployed to prod
 
 #### Root files
 
-After the unversioned sections, the workflow runs [`BuildSiteRoot.ps1`](documentation-generation-pipeline.md) to generate the root files from `master` for the slot, and deploys them together as a zip, without cleaning (the folders are left untouched):
+With the unversioned sections, the deploy job runs [`BuildSiteRoot.ps1`](documentation-generation-pipeline.md) to generate from `master`, for the slot:
 
 - `versions.json`, as is. The version selector of every version reads it, including old versions that can't be updated anymore, so its format can only gain fields
-- `web.config`, with `%latest_version%` replaced by the latest version of `versions.json`, `%unversioned_sections%` by its unversioned sections, and `%client_cache_mode%` by how long browsers keep the files: an hour on production, and `no-cache` on staging, where a browser checks each file again so that a deploy shows at once
 - `robots.txt`, with a `Disallow` for each version of `versions.json`
+- `frontdoor-rules.json`, the rules of the Front Door rule set, from `versions.json` and the top-level names of the built `en/` (see [Front Door rules](deployment-azure.md#front-door-rules))
 
-With them, it deploys `build.json`, the commit they come from. It then checks them on the Azure Web App: `versions.json` is the one generated, `build.json` has the run's commit, `Cache-Control` matches the slot, and the redirects of `web.config` answer as expected.
+It uploads `versions.json`, `robots.txt`, `404.html`, and `build.json` with the commit they come from, then applies the rules. Every check of `site-tests.tsv` then runs on the site.
 
 #### API metadata archive
 
-The API reference is the only part of a version that isn't in git: `docfx metadata` generates its metadata into `en/api` by compiling the Stride sources of the version, which needs the .NET of that version, harder to restore as the version gets older. A production deploy of a version folder runs `Save-ApiMetadata.ps1`, which zips that metadata with `api-metadata.json` (the version, the stride-docs and Stride commits, the target framework and the docfx version), and replaces the asset of the version, i.e. `api-metadata-4.4.zip`, on the [`api-metadata`](https://github.com/stride3d/stride-docs/releases/tag/api-metadata) prerelease.
+The API reference is the only part of a version that isn't in git: `docfx metadata` generates its metadata into `en/api` by compiling the Stride sources of the version, which needs the .NET of that version, harder to restore as the version gets older. A production deploy of the version of the branch runs `Save-ApiMetadata.ps1`, which zips that metadata with `api-metadata.json` (the version, the stride-docs and Stride commits, the target framework and the docfx version): the build job writes it, and the deploy job replaces the asset of the version, i.e. `api-metadata-4.5.zip`, on the [`api-metadata`](https://github.com/stride3d/stride-docs/releases/tag/api-metadata) prerelease.
 
-With **archivedApi**, a deploy builds the API reference from that archive (`-ArchivedApi` of `BuildDocs.ps1`) instead of compiling Stride, and only checks out `docs/` and `samples/Tutorials` of Stride, which is much faster. Such a deploy doesn't archive the metadata again. The rebuild of the older versions always builds their API this way.
+With **Archived API**, the version of the branch builds its API reference from that archive (`-ArchivedApi` of `BuildDocs.ps1`) instead of compiling Stride, and only checks out `docs/` and `samples/Tutorials` of Stride, which is much faster. Such a deploy doesn't archive the metadata again. The older versions always build their API this way.
 
 The versions deployed before the archive existed (4.0 to 4.3) were archived by **Archive the API metadata of a version** (`stride-docs-api-metadata.yml`), run from `master` with the docs branch, i.e. `master-4.2`. It generates the metadata with the `en/docfx.json` of that branch, against the matching branch of Stride, with the .NET SDK of Stride's `global.json`, and uploads it the same way. Run it again for a version whose Stride branch changed its API.
 
 ## Older versions
 
-**Rebuild the older documentation versions** (`stride-docs-rebuild-versions.yml`) builds the versions below the one of `master` with the template, scripts and docfx of `master`, so that a change of the template reaches all of them. Run it from `master`:
+The versions below the one of `master` are built with the template, scripts and docfx of `master`, so that a change of the template reaches all of them. Deploy them from `master`:
 
-- After a change of the template or of the build scripts, for every version (**Versions** empty: every version of `versions.json` but the highest)
-- After a fix of the pages of an older version, committed on its branch (i.e. `master-4.2`), for that version only
+- After a change of the template or of the build scripts, for every version (**Versions** `all`)
+- After a fix of the pages of an older version, committed on its branch (i.e. `master-4.2`), for that version only (**Versions** `4.2`)
 
-The name of the run says the slot it deploys to, and its summary starts with that slot and the folder of each version.
-
-For each version, a build job:
+The build job of an older version:
 
 1. Checks out `master`, and the branch of the version next to it
 1. Runs `Copy-VersionContent.ps1`, which replaces the pages of `master` with those of the version: its `en/` except the files of the site (`template`, `docfx.json`, `toc.yml`...) and the unversioned sections, the media it has that `master` doesn't, and its `jp/`. The top bar stays the one of `master`, without the items whose section the version doesn't have
 1. Builds the version (`-Sections Versioned -Version 4.2 -ArchivedApi`), with the API reference from its [archive](#api-metadata-archive) and the code samples of its tutorials from its Stride branch
-1. Writes the number of pages, the docfx warnings by kind and the folder it deploys to in the run summary, and uploads the version folder as an artifact
 
 Its `build.json` has the commit of the pages as `docs`, and the commit of `master` they were built with as `template`. The footer shows both.
 
-Then one deploy job, with one approval of the environment, takes the same lock as the deploy workflow and deploys the versions one after the other. For each version, it deploys the version folder (`clean: true`) and the search indexes the build merged, checks `build.json` on the slot, and moves the tag `deployed/<slot>/4.2` to the commit of the pages; the run summary lists each version deployed or failed. A failed version doesn't stop the others. For production, it then purges the Front Door cache of the versions deployed (and of `/latest/` when one is the latest version).
-
-Each version takes about 15 minutes: Azure copies its 11,000 files one at a time. It runs its copies in parallel only on a kind of storage that this web app doesn't have, and no setting of the web app turns them on.
-
-To go back, revert the change (of the template on `master`, or of the pages on the branch of the version) and run it again.
-
-
+The branches of the older versions have no deployment workflow: a run started from a branch runs the workflow file of that branch, which would bring their old template and scripts back.
 
 ## GitHub Pages workflow
 
@@ -275,11 +260,11 @@ Use it when you want to confirm that a change actually builds, particularly one 
 1. Click **Run workflow**, choose the branch, adjust the inputs if needed, and confirm
 
 > [!CAUTION]
-> For the version deployment, choose the branch of the version to deploy. Running it from a feature branch with the **production** slot would build that branch's content and publish it straight to [doc.stride3d.net](https://doc.stride3d.net/), replacing the version folder it documents.
+> Deploy from `master`. Running the deploy from a feature branch with the **production** slot would build that branch's content and template and publish them straight to [doc.stride3d.net](https://doc.stride3d.net/), replacing the folders it builds (after the approval of the `Production` environment). To try a branch, deploy it to **staging**.
 
 ## Related pages
 
-- [Deployment](deployment-azure.md) - setting up the Azure Web App and deploying to GitHub Pages
+- [Deployment](deployment-azure.md) - the Azure setup, and deploying to GitHub Pages
 - [Generation Pipeline](documentation-generation-pipeline.md) - what `BuildDocs.ps1` does during the build
 - [Installation](installation.md) - running the same build on your machine
 - [Major Release Workflow](major-release-workflow.md) - how documentation releases are coordinated

@@ -32,7 +32,7 @@ The Stride Docs website is _not_ released on a regular cadence; new updates arri
 
 The staging website allows us to test new features and significant changes before their official release.
 
-The staging website is available at [Stride Docs Staging](https://stride-doc-staging.azurewebsites.net/).
+The staging website is available at [Stride Docs Staging](https://stride-doc-staging-fgg4e0a6h7c6hvcb.z01.azurefd.net/latest/en/index.html).
 
 ## 🗺️ Roadmap
 
