@@ -63,28 +63,19 @@ const app = {
         // Start observing the target node for configured mutations
         observer.observe(targetNode, config);
     },
-    createLanguageLink: function (language) {
+    createLanguageLink: function (language, pattern) {
 
         const languageLink = document.createElement('a');
         languageLink.classList.add('dropdown-item');
-        languageLink.href = language.Href;
+        languageLink.href = window.location.href.replace(pattern, `/${language.Code}/`);
         languageLink.textContent = language.Name;
-        languageLink.role = 'button';
-        languageLink.setAttribute('data-language', language.Code);
         return languageLink;
 
     },
     createLanguageItem: function (language, pattern) {
 
         const languageItem = document.createElement('li');
-        const languageLink = this.createLanguageLink(language);
-        languageItem.appendChild(languageLink);
-
-        languageLink.addEventListener('click', (event) => {
-            event.preventDefault();
-            const lang = "/" + event.target.getAttribute('data-language') + "/";
-            window.location.href = window.location.href.replace(pattern, lang);
-        });
+        languageItem.appendChild(this.createLanguageLink(language, pattern));
 
         return languageItem;
     },
