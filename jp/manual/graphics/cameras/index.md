@@ -107,7 +107,7 @@ With **orthographic cameras**, objects are always the same size, no matter their
 ### Field of view (perspective mode only)
 -->
 
-カメラが**透視投影**モードに設定されている場合、**視野（firld of view）**は、カメラの内部構造を変化させ、シーンのズームインとズームアウトを行う効果があります。高設定（90 以上）では、視野は引き伸ばされた「魚眼レンズ」のようなビューになります。デフォルト設定は 45 です。
+カメラが**透視投影**モードに設定されている場合、**視野**（field of view）は、カメラの内部構造を変化させ、シーンのズームインとズームアウトを行う効果があります。高設定（90 以上）では、視野は引き伸ばされた「魚眼レンズ」のようなビューになります。デフォルト設定は 45 です。
 <!--
 When the camera is set to **perspective** mode, the **field of view** changes the camera frustum, and has the effect of zooming in and out of the scene. At high settings (90 and above), the field of view creates stretched "fish-eye lens" views. The default setting is 45.
 -->
@@ -127,7 +127,7 @@ When the camera is set to **perspective** mode, the **field of view** changes th
 ### Orthographic size (orthographic mode only)
 -->
 
-カメラが**平行投影**モードに設定されている場合、**平行投影サイズ（orthographic size）**は、ズームインとズームアウトの効果があります。
+カメラが**平行投影**モードに設定されている場合、**平行投影サイズ**（orthographic size）は、ズームインとズームアウトの効果があります。
 <!--
 When the camera is set to **orthographic** mode, the **orthographic size** has the effect of zooming in and out.
 -->
@@ -152,9 +152,9 @@ When the camera is set to **orthographic** mode, the **orthographic size** has t
 The near and far planes determine where the camera's view begins and ends.
 -->
 
-* **近面（near plane）**は、カメラが映すことのできる最も近い点です。既定値は 0.1 です。この点より手前にあるオブジェクトは描画されません。
+* **近面**（near plane）は、カメラが映すことのできる最も近い点です。既定値は 0.1 です。この点より手前にあるオブジェクトは描画されません。
 
-* **遠面（far plane）**は、描画距離とも言われ、カメラが写すことのできる最も遠い点です。この点より遠くにあるオブジェクトは描画されません。既定値は 1000 です。
+* **遠面**（far plane）は、描画距離とも言われ、カメラが写すことのできる最も遠い点です。この点より遠くにあるオブジェクトは描画されません。既定値は 1000 です。
 
 <!--
 * The **near plane** is the closest point the camera can see. The default setting is 0.1. Objects before this point aren't drawn.
