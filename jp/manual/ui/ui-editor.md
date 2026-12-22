@@ -111,7 +111,7 @@ To move an element to a new group, right-click the element and select **Group in
 The **UI preview** displays a preview of the UI as it appears at runtime. The rendering is equivalent to the rendering in the game, assuming the design resolution is the same as the UI component that uses the edited asset.
 -->
 
-既定では、UI は**ビルボード**であり、常にカメラに面を向けています。UI ビューカメラは**平行投影（orthographic）**です（[カメラ](../graphics/cameras/index.md)を参照）。
+既定では、UI は**ビルボード**であり、常にカメラに面を向けています。UI ビューカメラは**平行投影**（orthographic）です（[カメラ](../graphics/cameras/index.md)を参照）。
 <!--
 By default, the UI is a **billboard**, meaning it always faces the camera. The UI view camera is **orthographic** (see [Cameras](../graphics/cameras/index.md)). 
 -->
