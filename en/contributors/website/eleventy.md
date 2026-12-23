@@ -59,7 +59,7 @@ The folder structure is crucial for Eleventy, as it determines the output of the
 
 ### Folders
 
-- `_data` - Global data
+- `_data` - Global data, and the redirects of the pages that moved (`redirects.json`)
 - `_drafts` - Draft blog posts (excluded from the build process)
 - `_includes` - Reusable code snippets that can be included in multiple pages
 - `_layouts` -  Main layout pages (`container`, `page`, `post`) using the primary layout page `default`
@@ -73,7 +73,6 @@ The folder structure is crucial for Eleventy, as it determines the output of the
 - `posts` - Blog posts
 - `posts/2014-2021` - Old blog posts which are merged to the same output folder as `/posts`
   - this folder is only for convenience to easily access new posts
-- `wiki` - GitHub wiki content - Excluded from build process, used only for wiki deployment. This will be decommissioned because the content was moved to Stride Docs
 
 ### Files
 
@@ -96,8 +95,8 @@ The folder structure is crucial for Eleventy, as it determines the output of the
 - `Stride.Web.csproj` - ASP.NET Core project file
 - `Stride.Web.slnx` - ASP.NET Core solution file
 - `Stride.Web.csproj.user` - ASP.NET Core project file
-- `web.config` - Configuration file for IIS deployment
-- `web.Release.config` - Configuration file for Windows ASP.NET Core deployment
+- `frontdoor-rules.json` - Response headers and redirects of the deployed site, see [Front Door rules](deployment-azure.md#front-door-rules)
+- `site-tests.tsv` - Requests checked on the site after each deploy
 
 > [!NOTE]
 > This project includes ASP.NET Core solution and files, as they can be used seamlessly with Eleventy. Read more about this in our [Installation](installation.md#aspnet-core) section.

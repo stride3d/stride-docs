@@ -6,8 +6,7 @@ You don't need to touch these workflows to contribute content. This page is here
 
 | Workflow file | Name in the Actions tab | Trigger | Target |
 | --- | --- | --- | --- |
-| [stride-website-release-azure.yml](https://github.com/stride3d/stride-website/blob/master/.github/workflows/stride-website-release-azure.yml) | Build Stride Web for Azure Web App Release 🚀 | Manual only, from `master` | Azure Web App `stride-website`, slot **Production** → [www.stride3d.net](https://www.stride3d.net/) |
-| [stride-website-staging-azure.yml](https://github.com/stride3d/stride-website/blob/master/.github/workflows/stride-website-staging-azure.yml) | Build Stride Web for Azure Web App Staging | Push to `staging`, or manual | Azure Web App `stride-website`, slot **staging** → [stride-website-staging.azurewebsites.net](https://stride-website-staging.azurewebsites.net/) |
+| [stride-website-release-azure.yml](https://github.com/stride3d/stride-website/blob/master/.github/workflows/stride-website-release-azure.yml) | Deploy Stride Website 🚀 | Push to `master`, or manual | The **production** site, [www.stride3d.net](https://www.stride3d.net/), or the **staging** site, [staging.stride3d.net](https://staging.stride3d.net/) (Azure Storage behind Azure Front Door) |
 | [stride-website-github.yml](https://github.com/stride3d/stride-website/blob/master/.github/workflows/stride-website-github.yml) | Build Stride Web for GitHub Staging | Manual only | The `gh-pages` branch of your fork (GitHub Pages) |
 
 ## The big picture
@@ -15,125 +14,110 @@ You don't need to touch these workflows to contribute content. This page is here
 ``` mermaid
 flowchart LR
     PR[Pull request] --> master[master branch]
-    master -->|merge| staging[staging branch]
+    master -->|push| WD[stride-website-release-azure.yml]
+    any[Any branch] -.->|manual, after an approval| WD
+    fork[Your fork] -.->|manual| WG[stride-website-github.yml]
 
-    staging --> WS[stride-website-staging-azure.yml]
-    master -.->|manual dispatch only| WR[stride-website-release-azure.yml]
-    master -.->|manual dispatch only| WG[stride-website-github.yml]
-
-    WS --> AS[Azure slot: staging]
-    WR --> AP[Azure slot: Production]
-    WG --> GH[gh-pages branch]
-
-    AS --> URLS[stride-website-staging.azurewebsites.net]
-    AP --> URLP[www.stride3d.net]
-    GH --> URLG[GitHub Pages site]
+    WD -->|from master| URLP[www.stride3d.net]
+    WD -->|manual run| URLS[staging.stride3d.net]
+    WG --> URLG[GitHub Pages site]
 ```
 
-`master` is the default branch and the target for pull requests. **Nothing is deployed from `master` automatically.** Merging work from `master` into `staging` deploys it to staging, and a maintainer deploys `master` to production by running the release workflow from the **Actions** tab. Optionally, a maintainer can run any of the workflows manually.
+`master` is the default branch and the target for pull requests. **A push to `master`, such as a merged pull request, goes live on [www.stride3d.net](https://www.stride3d.net/).** Nothing deploys to staging by itself: a maintainer runs the workflow from the **Actions** tab to try a branch there.
 
 ## Who can run these workflows
 
 On the [stride3d/stride-website](https://github.com/stride3d/stride-website) repository, running a workflow requires write access, which only the members of the teams `stride-contributors`, `stride-maintainers` and `stride-website-maintainers` have, so in practice **only maintainers can trigger a deployment**. If you don't have write access you can watch the runs, read the logs and download the build artifacts, but the **Run workflow** button won't be available to you.
 
-Opening a pull request doesn't deploy anything either. None of the workflows declare a `pull_request` trigger, so your PR is reviewed from the diff and from whatever preview you provide yourself.
+Opening a pull request doesn't deploy anything either. None of the workflows declare a `pull_request` trigger, so your PR is reviewed from the diff and from whatever preview you provide yourself. Once it's merged into `master`, it's deployed to production.
 
-The `master` ruleset requires a pull request with an approval, given after its last push. The members of `stride-maintainers` and `stride-website-maintainers` can merge without one, by ticking the bypass box under the merge button, and GitHub lists each such merge in **Settings** → **Rules** → **Insights**. Any other pull request, from a fork or from another member of `stride-contributors`, waits for an approval from someone with write access. Merging doesn't publish anything: the production deploy stays a manual run, approved by `stride-website-maintainers`.
+Because merging publishes, the `master` ruleset requires a pull request with an approval, given after its last push. The members of `stride-maintainers` and `stride-website-maintainers` can merge without one, by ticking the bypass box under the merge button, and GitHub lists each such merge in **Settings** → **Rules** → **Insights**. Any other pull request, from a fork or from another member of `stride-contributors`, waits for an approval from someone with write access.
 
-That is where your own fork comes in. All three workflow files are copied along with the fork, but they are not equally usable:
+That is where your own fork comes in. Both workflow files are copied along with the fork, but only one is meant for it:
 
 | Workflow | In your fork | What it needs |
 | --- | --- | --- |
 | `stride-website-github.yml` | ✅ Works | One repository setting, then **Run workflow** |
-| `stride-website-release-azure.yml` | ❌ Fails at deploy | Your own Azure Web App, App Service Plan and publish profile secret |
-| `stride-website-staging-azure.yml` | ❌ Fails at deploy | Your own Azure Web App, App Service Plan and publish profile secret |
+| `stride-website-release-azure.yml` | ⏭️ Its jobs are skipped | Your own Azure infrastructure |
 
-The Azure workflows reference publish profile secrets that exist only in the Stride repository. In a fork those secrets are empty, so the `build` job still succeeds but the `deploy` job fails with an authentication error. Making them work means standing up your own Azure infrastructure and paying for it, which is described in [Setting up a new Azure Web App](deployment-azure.md#setting-up-a-new-azure-web-app).
+The Azure workflow only runs in `stride3d/stride-website`: in a fork, its jobs are skipped. Deploying to Azure from a fork would require your own storage account, Front Door and Azure identity, and changing the workflow, see [Setting up a slot](deployment-azure.md#setting-up-a-slot).
 
 > [!TIP]
 > **Deploying to GitHub Pages is by far the easier route** and is what we recommend for showing off a change. It is free and needs no Azure account. Follow [Deployment to GitHub Pages](deployment-azure.md#deployment-to-github-pages) and share the resulting link in your pull request. Optionally, run it locally, using [Installation](installation.md) and share screenshots of the local preview.
 
 Note that GitHub disables Actions on newly forked repositories by default. The first time you open the **Actions** tab in your fork you'll need to confirm that you want to enable them before any **Run workflow** button appears.
 
-## The shared build
+## Azure workflow
 
-Both Azure workflows run an identical `build` job on `ubuntu-latest`:
+The Azure workflow, `stride-website-release-azure.yml` (**Deploy Stride Website**), uploads the site to the static website of an Azure Storage account, which Azure Front Door serves. A push always deploys to production. For a manual run, the **slot** input chooses where:
 
-1. `actions/checkout@v6` clones the repository
-1. `actions/setup-node@v6` installs Node **24.x**
-1. `npm install`, then `npm run build --if-present` and `npm run test --if-present`
-   - `build` runs `npx @11ty/eleventy`, which renders the site into `_site`, the same command you run locally, described in [Local installation](installation.md)
-   - There is no `test` script in `package.json`, so `--if-present` makes that step a silent no-op
-1. `actions/upload-artifact@v7` uploads the contents of `./_site` as an artifact named `node-app`
+| | Production | Staging |
+| --- | --- | --- |
+| Branch | `master` only | Any |
+| Approval | None | A member of `stride-website-maintainers` |
+| GitHub environment | `Production` | `Staging` |
+| Storage account | `stridewebsiteprod` | `stridewebsitestaging` |
+| Front Door endpoint and rule set | `stride-website`, `StrideWebsiteRules` | `stride-website-staging`, `StrideWebsiteStagingRules` |
+| Azure identity | `stride-website-deploy` | `stride-website-staging-deploy` |
+| URL | [www.stride3d.net](https://www.stride3d.net/) | [staging.stride3d.net](https://staging.stride3d.net/) |
 
-A separate `deploy` job then downloads that artifact and pushes it to Azure. Splitting build from deploy has two benefits: the deploy job needs no source checkout, and the built site is retained as a downloadable artifact on the run page, so you can inspect exactly what was published.
+The two environments decide what can deploy:
+
+- `Production` only accepts `master`, without approval, since what reached it went through a pull request or a maintainer
+- `Staging` accepts any branch. A branch can change the workflow it runs, so a deployment waits until a member of `stride-website-maintainers` approves it (**Review deployments** on the run page), even when they started it themselves
+
+The deploy job signs in to Azure as the identity of its environment, with the variable `AZURE_CLIENT_ID` of that environment. The identity trusts the jobs of that environment only (a federated credential), so the deploy needs no secret in GitHub.
+
+For how the storage accounts, Front Door and the identities are set up, see [Deployment](deployment-azure.md).
+
+### What a run does
 
 ``` mermaid
 flowchart TD
-    subgraph Trigger
-      T1[push to staging] --> J1
-      T2[workflow_dispatch] --> J1
-    end
-
     subgraph "job: build (ubuntu-latest)"
       J1[checkout] --> J2[setup-node 24.x]
-      J2 --> J3["npm install<br/>npm run build<br/>npm run test"]
-      J3 --> J4["upload-artifact 'node-app' from ./_site"]
+      J2 --> J3["npm ci<br/>npm run build"]
+      J3 --> J4["upload-artifact 'site' from ./_site"]
     end
 
     J4 -->|needs: build| J5
 
     subgraph "job: deploy (ubuntu-latest)"
-      J5["download-artifact 'node-app'"] --> J6[azure/webapps-deploy]
-      J6 --> J7[Environment URL published on the run page]
-      J6 -.->|release only| J8[Purge of the Azure Front Door cache]
+      J5["download-artifact 'site'"] --> J6["Upload with azcopy sync"]
+      J6 --> J7[Apply the Front Door rules]
+      J7 -->|production| J8[Purge the Front Door cache]
+      J7 -->|staging| J9[Check the site]
+      J8 --> J9
     end
 ```
 
-## Azure workflows
+1. The `build` job renders the site into `_site` with `npm run build`, the same command you run locally (see [Local installation](installation.md)). It keeps the result as the artifact `site` on the run page, so you can inspect exactly what is published
+1. The `deploy` job, in the environment of the slot:
+   1. Uploads the site with `azcopy sync`: only the files whose content changed are uploaded, and the files that the site no longer has are deleted
+   1. Applies the [Front Door rules](deployment-azure.md#front-door-rules) that changed
+   1. For production, purges the Front Door cache
+   1. Checks the site with the requests of `site-tests.tsv`. Front Door takes a few minutes to apply a purge, and up to 45 minutes to apply new rules, so the failed checks are made again every minute until then
 
-The release and staging workflows are the same file except for the trigger, the Azure slot, the publish profile secret and the purge of the cache.
+> [!NOTE]
+> When the checks fail, the site is already deployed: the run goes red to say that something needs a look, and nothing is rolled back. See [Going back](deployment-azure.md#going-back).
 
-| | Release | Staging |
-| --- | --- | --- |
-| Branch | `master` (manual) | `staging` |
-| `app-name` | `stride-website` | `stride-website` |
-| `slot-name` | `Production` | `staging` |
-| GitHub environment | `Production` | `Staging` |
-| Publish profile | Secret `AZURE_PUBLISH_PROFILE` of the `Production` environment | Secret `AZURE_PUBLISH_PROFILE` of the `Staging` environment |
-
-Both use [Azure Web Apps Deploy v3](https://github.com/Azure/webapps-deploy) with `package: .`, meaning the working directory holding the downloaded artifact contents.
-
-### Azure Front Door cache
-
-[www.stride3d.net](https://www.stride3d.net/) is served through Azure Front Door (profile `stride-frontdoor`, endpoint `stride-website`), which caches the files of the Production slot. The pages are sent with `Cache-Control: no-cache` and the CSS and scripts have the site version in their URLs, but images, `search.json` and `sitemap.xml` stay cached. After the deploy, the release workflow purges the whole cache (`/*`).
-
-It signs in to Azure as the managed identity `stride-frontdoor-purge`, whose federated credential trusts the jobs of the `Production` environment of `stride3d/stride-website`, so no secret is stored in GitHub. Its role is **CDN Profile Contributor** on the `stride-website` endpoint only. The `Production` environment has its client ID, tenant ID and subscription ID in the variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`.
-
-Each publish profile is a secret of its environment, so only jobs running in that environment can use it. Both environments have the team `stride-website-maintainers` as required reviewers: a deployment waits until one of its members approves it (**Review deployments** on the run page), even when they started it themselves. The `Production` environment only accepts the branch `master`.
-
-For how the Azure Web App itself is configured, see [Deployment](deployment-azure.md).
+The workflow deploys to a slot one run at a time. To production, a run that started goes on, and of the runs that wait, only the newest is kept. To staging, a newer run cancels the one in progress, including one that waits for its approval.
 
 ### Which pushes are ignored
 
-Pushes to `staging` are ignored when they only touch documentation or repository plumbing:
+A push to `master` doesn't deploy when it only touches these files:
 
 ```yaml
 paths-ignore:
   - 'README.md'
-  - 'Stride.Web.sln'
+  - 'LICENSE.md'
   - 'Stride.Web.slnx'
-  - 'wiki/**'
   - '_drafts/**'
-  - .gitignore
+  - '.gitignore'
   - '.github/**'
 ```
 
-So editing a draft post or a workflow file on `staging` will **not** redeploy the staging site. If you need a run anyway, start one manually from the Actions tab, both workflows also declare `workflow_dispatch`.
-
-### Publish profiles
-
-The publish profiles are stored as secrets of the environments. If one is rotated in the Azure portal (**Download publish profile** on the app or the slot), the secret of the matching environment has to be updated too, otherwise deployments start failing with an authentication error. The profile decides where the files go: the `Staging` environment must have the profile of the staging slot, never the one of the app.
+So editing a draft post or a workflow file will **not** redeploy the site. If you need a run anyway, start one manually.
 
 ## GitHub Pages workflow
 
@@ -157,13 +141,12 @@ It exists as a free preview target that is independent of Azure, which makes it 
 
 1. Go to the repository **Actions** tab
 1. Pick the workflow in the left sidebar
-1. Click **Run workflow**, choose the branch, and confirm
-
-> [!CAUTION]
-> For the Azure workflows, choose the branch that matches the target. Running the release workflow from a feature branch would build that branch's content and publish it straight to [www.stride3d.net](https://www.stride3d.net/).
+1. Click **Run workflow** and choose the branch
+1. For **Deploy Stride Website**, choose the slot. `staging` is the default, and `production` only works from `master`
+1. Confirm. A run to staging then waits for its approval, on the run page
 
 ## Related pages
 
-- [Deployment](deployment-azure.md), setting up the Azure Web App and deploying to GitHub Pages
+- [Deployment](deployment-azure.md), the Azure setup, the Front Door rules and deploying to GitHub Pages
 - [Local installation](installation.md), running the same build on your machine
 - [Major Release Workflow](major-release-workflow.md), how website releases are coordinated

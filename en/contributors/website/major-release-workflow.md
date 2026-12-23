@@ -1,15 +1,15 @@
 # Major Release Workflow
 
 1. **Create a Release Blog Post**
-   - Place the post inside the `_drafts` folder, which is not deployed, or directly in the `posts` folder for testing in the `staging` environment. Note: If you need to deploy updates to the `release` branch, remember to move the post back to the `_drafts` folder.
+   - Place the post inside the `_drafts` folder, which is not deployed, or in the `posts` folder of a branch, to test it on staging. Keep it out of the `posts` folder of `master` until the release: each push to `master` goes live.
 1. **Update `_data\site.json` with the following settings**, which are used in multiple places on the website:
    - `version`: Increase the version number
-     - This helps refresh the cached CSS file
+     - Shown in the footer
    - `download-version`: Update the version number for downloads
      - Used on the home page
    - `csharp-version`: Update to the current C# version being used
      - Used on the home page and features page
    - `dotnet-version`: Update to the current .NET version being used
      - Used on the home page and features page
-1. Merging `master` to `staging` branch will automatically trigger deployment to our [staging environment](https://stride-website-staging.azurewebsites.net/)
-1. ⚠️ Merging `master` to `release` branch will automatically trigger deployment to our production website
+1. Run **Deploy Stride Website** on your branch with the `staging` slot, and check the result on [staging.stride3d.net](https://staging.stride3d.net/) (see [Running a workflow manually](github-actions.md#running-a-workflow-manually))
+1. ⚠️ Merge your branch into `master`: this deploys it to [www.stride3d.net](https://www.stride3d.net/)

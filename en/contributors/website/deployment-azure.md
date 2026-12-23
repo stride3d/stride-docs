@@ -2,90 +2,71 @@
 
 Our team has explored various deployment options, ultimately selecting the method detailed in this guide for its efficacy. Additionally, for demonstration purposes, you can refer to the [Deployment to GitHub Pages](deployment-azure.md#deployment-to-github-pages) section for alternative deployment strategies you can use to showcase your updates.
 
-## Deploying to Azure Web Apps (Windows) with IIS
+## Azure Storage behind Azure Front Door
 
-This guide is crafted for individuals who already have access to the Azure subscription. It provides step-by-step instructions for setting up a new Azure Web App, specifically tailored for staging environments. Note that the process for setting up a production environment is similar, but requires a distinct web app name.
+`www.stride3d.net` is a static website of Azure Storage, served by Azure Front Door, like [the documentation](../documentation/deployment-azure.md). The files are uploaded as Eleventy builds them: the site runs no code. Front Door adds what a static website can't do itself: the response headers and the redirects.
 
-Deployments to Azure Web Apps are automated through GitHub Actions, forming an integral part of our Continuous Integration/Continuous Deployment (CI/CD) process. The CI/CD pipeline is configured to automatically trigger deployments upon merging changes into either the `staging` or `release` branches.
+Deployments are done through GitHub Actions: a push to `master` deploys to production, and a manual run deploys any branch to staging. See [GitHub Actions](github-actions.md) for details.
 
 > [!NOTE]
-> The deployment process outlined here is already established and running, hosted on Azure and sponsored by the .NET Foundation. This guide serves primarily as a reference for maintainers in the event that a new deployment setup is required.
+> The deployment process outlined here is already established and running, hosted on Azure and sponsored by the .NET Foundation. This section serves primarily as a reference for maintainers who have access to the Azure subscription.
 
-### Setting up a new Azure Web App
+Everything is in the resource group `Stride3d`:
 
-Follow these instructions carefully to establish your Azure Web App in a staging environment. For deploying in a production environment, replicate these steps with an alternate web app name for differentiation.
+| | Production | Staging |
+| --- | --- | --- |
+| Storage account (StorageV2, Standard LRS, Hot, West US 2) | `stridewebsiteprod` | `stridewebsitestaging` |
+| Front Door endpoint (profile `stride-frontdoor`) | `stride-website`, custom domain [www.stride3d.net](https://www.stride3d.net/) | `stride-website-staging`, custom domain [staging.stride3d.net](https://staging.stride3d.net/) |
+| Origin group | `stride-website-storage` | `stride-website-staging-storage` |
+| Rule set | `StrideWebsiteRules` | `StrideWebsiteStagingRules` |
+| Caching of the route | On, purged by each deploy | Off: a deploy shows at once |
+| Managed identity of the deploys | `stride-website-deploy` | `stride-website-staging-deploy` |
 
-1. Navigate to the [Azure Portal](https://portal.azure.com/)
-1. Select **Create a resource**
-1. Choose **Create a Web App**
-1. In the Basic Tab
-   - Choose your existing subscription and resource group
-   - Under Instance Details, enter:
-      - Name: **stride-website-staging**
-      - Publish: **Code**
-      - Runtime stack: **ASP.NET V4.8**
-      - OS: **Windows**
-      - Region: as the current web
-      - Pricing Plan - An existing App Service Plan should appear if the region and resource group match that of the existing web app. Currently we use **Standard S1**.
-      - Click **Next**
-1. In the Deployment Tab - This step can be completed later if preferred.
-   - Enable Continuous deployment
-   - Select account, organisation `Stride`, repository `stride-website` and branch `staging`
-   - Click **Next**
-1. In the Monitoring Tab
-   - Leave all settings as default
-   - Click **Next**
-1. Monitoring Tab
-   - Disable Application Insights - This is not needed at this stage
-   - Click **Next**
-1. In the Tags Tab
-   - Leave this blank unless you wish to add tags
-   - Click **Next**
-1. In the Review Tab
-   - Review your settings
-   - Click **Create**
-   - The GitHub Action will be added to the repository and run automatically. It will fail at this stage, but this will be resolved in the subsequent steps.
+### Setting up a slot
 
-> [!CAUTION]
-> If you have completed the **Deployment Tab** process, ensure that the deployment profile includes the **DeleteExistingFiles** property. This property may need to be set to `False` or `True` depending on the specific requirements of your deployment. For instance, Stride Docs deployment retains files from previous deployments, allowing multiple versions like `4.2`, `4.1`, etc., to be maintained. Adjust this setting based on your deployment needs.
+The storage account, the Front Door endpoint and the managed identity are created like those of the documentation, with the names above: follow [Setting up a slot](../documentation/deployment-azure.md#setting-up-a-slot) of the documentation, up to the roles of the identity. Then, for the website:
 
-### Adjusting the Web App Configuration
+1. Give the identity a federated credential for the GitHub environment of the slot: `repo:stride3d/stride-website:environment:Production` or `repo:stride3d/stride-website:environment:Staging`
+1. In that GitHub environment, set the variable `AZURE_CLIENT_ID` to the client ID of the identity. `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` are repository variables, the same for both slots
+1. Run **Deploy Stride Website** with the slot: it uploads the site and fills the rule set
 
-1. Proceed to the newly created Web App
-1. Click on **Configuration**
-1. Select **General Settings**
-1. Change the `Http version` to **2.0**
-1. Change `Ftp state` to **FTPS only**
-1. Change `HTTPS Only` to **On**
-1. Click **Save** to apply the changes
+### Front Door rules
 
-### Modifying the GitHub Action
+The rules are in [`frontdoor-rules.json`](https://github.com/stride3d/stride-website/blob/master/frontdoor-rules.json), the same for both slots:
 
-The previous step will have added a GitHub Action to your repository, which might fail initially. To address this, you need to modify the GitHub Action:
+- The security headers of every response
+- `Cache-Control`: a week for `css/`, `images/`, `scripts/` and `webfonts/`, `no-cache` for everything else
+- The redirects of the old domains, and of a page without its final slash (`/download` to `/download/`)
+- `X-Robots-Tag: noindex` on any other domain than `www.stride3d.net`, which keeps staging out of search engines
 
-1. Navigate to the repository
-1. Select **Actions**
-1. You have the option to stop the currently running action
-1. Locate the new GitHub Action file *(stride-website/blob/master/.github/workflows/some-file-name.yml)* that was automatically generated by Azure Portal. We need to extract the `app-name` and `publish-profile` values from it and disable the push trigger.
-   - To disable the push trigger, retain only **workflow_dispatch** (manual trigger) as shown below:
-    ```
-    on:
-    #  push:
-    #    branches:
-    #      - staging
-        workflow_dispatch:
-    ```
-1. Open the `stride-website-staging-azure.yml` workflow and update it with the values obtained in the previous step. Save your changes.
-1. This workflow might also need to be added to the `master` branch if it is not already present.
-1. Execute the workflow `stride-website-staging-azure.yml`. Ensure you select the correct branch `staging` and click **Run workflow**. This action will deploy the website to the Azure Web App.
+Each deploy applies them with `Update-FrontDoorRules.ps1`, which only writes the rules that changed. A change takes up to 45 minutes to reach every edge of Front Door.
 
-### GitHub Actions
+To change a rule, edit `frontdoor-rules.json`, add the requests it changes to [`site-tests.tsv`](https://github.com/stride3d/stride-website/blob/master/site-tests.tsv), and deploy your branch to staging first. `Test-Site.ps1` makes these requests after each deploy. To make them from your machine, with `stride-docs` cloned next to `stride-website`:
 
-- `stride-website-github.yml`: Facilitates manual deployment to GitHub Pages in the forked repository, primarily used for showcasing updates
-- `stride-website-release-azure.yml`: Automates deployment to production upon merging changes into `release` branch, with a manual trigger option also available
-- `stride-website-staging-azure.yml`: Enables automatic deployment to [staging](https://stride-website-staging.azurewebsites.net/) upon merging changes into `staging` branch, along with an option for manual triggering
+```powershell
+..\stride-docs\Test-Site.ps1 -BaseUrl https://staging.stride3d.net -Slot staging -Tests site-tests.tsv
+```
 
-For a detailed breakdown of the jobs, triggers and secrets these workflows use, see [GitHub Actions](github-actions.md).
+> [!IMPORTANT]
+> `Update-FrontDoorRules.ps1`, `Test-Site.ps1` and the content types of the files (`azcopy-content-types.json`) are in the [stride-docs](https://github.com/stride3d/stride-docs) repository, and both sites use them from its `master` branch. A change to one of them also changes the deploys of the website.
+
+### Redirecting a page that moved
+
+Add its old and new paths to [`_data/redirects.json`](https://github.com/stride3d/stride-website/blob/master/_data/redirects.json). The build writes a small page at the old path, which sends the browser to the new one. It doesn't need a Front Door rule.
+
+### Azure Front Door cache
+
+Front Door caches the files of production, and each production deploy purges them all. To purge by hand, with the Azure CLI and access to the subscription (it takes a few minutes):
+
+```bash
+az afd endpoint purge -g Stride3d --profile-name stride-frontdoor --endpoint-name stride-website --content-paths "/*"
+```
+
+A purge doesn't reach the browsers, which keep CSS, scripts, images and fonts for up to a week. The URLs of the CSS and scripts have a hash of their content, so a change to them shows at once. To replace an image at once, give it a new name.
+
+### Going back
+
+Revert the change on `master`: the push deploys the site without it. To go back faster, re-run an earlier run of the workflow, which builds and deploys its own commit again.
 
 ## Deployment to GitHub Pages
 
