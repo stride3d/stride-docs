@@ -43,11 +43,11 @@ Design-time definitions are created by inheriting from one of the following clas
 * [`Asset`](xref:Stride.Core.Assets.Asset) - the standard asset class, only containing values editable in Game Studio
 * [`AssetWithSource`](xref:Stride.Core.Assets.AssetWithSource) - an asset that holds a resource (e.g. [Texture](xref:Stride.Graphics.Texture))
 * [`AssetComposite`](xref:Stride.Core.Assets.AssetComposite) - an asset whose parts can be individually referenced
-* [`AssetCompositeHierarchy`](xref:Stride.Core.Assets.AssetCompositeHierarchy) - just like the above, except that it's parts use a hierarchy structure (e.g. entities in a scene)
+* [`AssetCompositeHierarchy`](xref:Stride.Core.Assets.AssetCompositeHierarchy`2) - just like the above, except that it's parts use a hierarchy structure (e.g. entities in a scene)
 
 Design-time definitions additionally need these attributes:
 
 * [`[AssetDescription]`](xref:Stride.Core.Assets.AssetDescriptionAttribute) - describes common asset metadata (including extension)
 * [`[AssetContentType]`](xref:Stride.Core.Assets.AssetContentTypeAttribute) - tells Stride which class is the run-time representation
-* [`[AssetFormatVersion]`](xref:Stride.Core.Assets.AssetFormatVersion) - describes the version of the asset
+* [`[AssetFormatVersion]`](xref:Stride.Core.Assets.AssetFormatVersionAttribute) - describes the version of the asset
 * [`[DataContract(name)]`](xref:Stride.Core.DataContractAttribute) (optional) - override the existing data contract attribute with a different name (instead of just the class name)

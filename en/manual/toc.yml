@@ -88,6 +88,14 @@ items:
       - name: Custom assets
         href: assets/custom-assets/index.md
         items:
+          - name: Create a custom asset
+            href: assets/custom-assets/create-a-custom-asset.md
+          - name: Asset dependencies
+            href: assets/custom-assets/asset-dependencies.md
+          - name: Using resources
+            href: assets/custom-assets/using-resources.md
+          - name: Templates
+            href: assets/custom-assets/templates.md
           - name: What makes up custom assets
             href: assets/custom-assets/what-makes-up-custom-assets/index.md
             items:
