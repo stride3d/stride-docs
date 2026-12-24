@@ -39,6 +39,7 @@ Add-Type -AssemblyName System.Net.Http
 $handler = [System.Net.Http.HttpClientHandler]::new()
 $handler.AllowAutoRedirect = $false
 $client = [System.Net.Http.HttpClient]::new($handler)
+$client.Timeout = [TimeSpan]::FromSeconds(30)
 $client.DefaultRequestHeaders.UserAgent.ParseAdd('stride-docs-site-tests')
 
 # The problems of a line of the tests, none when the site answers as expected
@@ -49,7 +50,9 @@ function Test-Line {
     $location = if ($columns.Count -gt 2) { $columns[2] } else { '' }
     $headers = if ($columns.Count -gt 3) { $columns[3] -split '; ' } else { @() }
 
-    $response = $client.GetAsync("$BaseUrl$path").GetAwaiter().GetResult()
+    # No answer (DNS, certificate, timeout...) is a problem of the line too, so that it's checked again until the deadline
+    try { $response = $client.GetAsync("$BaseUrl$path").GetAwaiter().GetResult() }
+    catch { return "$path : $($_.Exception.GetBaseException().Message)" }
     $problems = @()
     if ([int]$response.StatusCode -ne $status) { $problems += "status $([int]$response.StatusCode), expected $status" }
     $actualLocation = if ($response.Headers.Location) { $response.Headers.Location.OriginalString } else { '' }
