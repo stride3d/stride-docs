@@ -20,7 +20,7 @@ Everything is in the resource group `Stride3d`:
 | Origin group | `stride-doc-storage` | `stride-doc-staging-storage` |
 | Rule set | `StrideDocRules` | `StrideDocStagingRules` |
 | Caching of the route | On, purged by each deploy | Off: a deploy shows at once |
-| Managed identity of the deploys | `stride-frontdoor-purge` | `stride-docs-staging-deploy` |
+| Managed identity of the deploys | `stride-docs-deploy` | `stride-docs-staging-deploy` |
 
 ### Setting up a slot
 

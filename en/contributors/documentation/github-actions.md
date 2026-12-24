@@ -129,7 +129,7 @@ The Azure workflow, `stride-docs-deploy-azure.yml` (**Deploy Stride Docs**), upl
 | Storage account | `stridedocs` | `stridedocsstaging` |
 | Front Door endpoint and rule set | `stride-doc`, `StrideDocRules` | `stride-doc-staging`, `StrideDocStagingRules` |
 | GitHub environment | `Production` | `Staging` from `master`, `Staging-branch` from other branches |
-| Azure identity | `stride-frontdoor-purge` | `stride-docs-staging-deploy` |
+| Azure identity | `stride-docs-deploy` | `stride-docs-staging-deploy` |
 | URL | [doc.stride3d.net](https://doc.stride3d.net/) | [staging.doc.stride3d.net](https://staging.doc.stride3d.net/latest/en/index.html) |
 
 The deploy job signs in to Azure as the identity of its environment, with the variable `AZURE_CLIENT_ID` of that environment and the repository variables `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`. The identity trusts the jobs of that environment only (a federated credential), so GitHub stores no secret. Only jobs running in the environment can deploy:
