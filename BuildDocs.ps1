@@ -204,10 +204,16 @@ function Copy-ArchitectureDocs {
     Write-Host -ForegroundColor Green "Copying architecture documentation from the main engine repository..."
     $architectureFolder = "en/contributors/engine/architecture"
     $engineDocsFolder = Join-Path $PSScriptRoot "..\stride\docs"
+    $sectionIndex = "en/contributors/engine/architecture-index.md"
 
-    # Return if the repository isn't available
+    # Without the engine repository, keep the pages of an earlier build, or else build the section with its index only:
+    # contributors/toc.yml includes its toc.yml, and the build fails without it
     if (-not (Test-Path $engineDocsFolder)) {
-        Write-Host -ForegroundColor Yellow "Skipping copying architecture documentation, can't find the main engine repository. Make sure the stride directory is located next to stride-docs."
+        Write-Warning "Not copying the architecture documentation: can't find $engineDocsFolder. Make sure the stride directory is located next to stride-docs."
+        if (-not (Test-Path $architectureFolder)) {
+            New-Item -ItemType Directory -Path $architectureFolder | Out-Null
+            Copy-Item $sectionIndex "$architectureFolder/index.md"
+        }
         return
     }
 
@@ -259,10 +265,7 @@ function Copy-ArchitectureDocs {
     }
 
     # Copy root index file
-    $sectionIndex = "en/contributors/engine/architecture-index.md"
-    if (Test-Path $sectionIndex) {
-        Copy-Item $sectionIndex "$architectureFolder/index.md"
-    }
+    Copy-Item $sectionIndex "$architectureFolder/index.md"
 }
 
 function Copy-EngineDocs {
@@ -361,6 +364,8 @@ function Generate-ArchitectureDocsToc {
     Write-Host -ForegroundColor Green "Generating architecture docs toc.yml..."
     $lines = [System.Collections.Generic.List[string]]::new()
     Add-ArchitectureDocsTocItems $architectureFolder $architectureFolder 0 $lines
+    # docfx refuses an empty file
+    if ($lines.Count -eq 0) { $lines.Add("[]") }
     [System.IO.File]::WriteAllLines((Join-Path $PSScriptRoot $tocLocation), $lines, [System.Text.UTF8Encoding]::new($false))
 }
 function Get-CommitInfo {

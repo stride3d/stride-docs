@@ -4,4 +4,4 @@ This section contains pages about Stride's internal architecture. It's meant to 
 
 ## AI notice
 
-Pages featured in this section are hosted on the [main engine repository](https://github.com/stride3d/stride/tree/master/docs) and follow its [AI policy](../ai-usage.md), which allows AI usage when writing text.
+Pages featured in this section are hosted on the [main engine repository](https://github.com/stride3d/stride/tree/master/docs) and follow its [AI policy](../../contribution-workflow/ai-policy.md), which allows AI usage when writing text.
