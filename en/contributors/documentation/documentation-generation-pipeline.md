@@ -84,7 +84,7 @@ In this part, we elaborate on the individual steps involved in the documentation
   - Copy-ExtraItems
     - Copies the markdown of the release notes (`<version>.md`) into `_site/en/release-notes`, loaded by the Stride Launcher.
     - Writes `build.json` into the version folder and `_site/en`, when they're built: the stride-docs and stride commits, linked from the footer. When `_content.json` exists (written by `Copy-VersionContent.ps1`, to build an older version with the template of `master`, see [Older versions](github-actions.md#older-versions)), `docs` is the commit of the pages of the version and `template` the commit of `master`.
-    - Runs `BuildSiteRoot.ps1`, which generates the files shared by all versions at the root of the site: `versions.json`, `web.config` (with `%latest_version%` replaced by the latest version of `versions.json`) and `robots.txt` (with a `Disallow` for each version of `versions.json`, so that search engines only index `/latest/`). The deploy runs it again with `-UnversionedDirectory`, which also writes the Front Door rules, `frontdoor-rules.json` (see [Front Door rules](deployment-azure.md#front-door-rules)).
+    - Runs `BuildSiteRoot.ps1`, which generates the files shared by all versions at the root of the site: `versions.json` and `robots.txt` (with a `Disallow` for each version of `versions.json`, so that search engines only index `/latest/`). The deploy runs it again with `-UnversionedDirectory`, which also writes the Front Door rules, `frontdoor-rules.json` (see [Front Door rules](deployment-azure.md#front-door-rules)).
 - **Build-AllLanguagesDocs**
   - Iterates over all selected languages and triggers the `Build-NonEnglishDoc` function for each.
 - **Build-NonEnglishDoc**

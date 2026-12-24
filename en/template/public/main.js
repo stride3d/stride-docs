@@ -230,7 +230,7 @@ const app = {
     },
     // Unversioned pages (/en/..., see versions.json) are shared by all versions: their links to the versioned documentation
     // (/latest/... in the navbar, /en/manual/... in search results) go to the version the reader comes from, given as ?v=
-    // by the redirects of web.config and remembered while browsing these pages. Without it, they go to latest.
+    // by the redirects of the site (BuildSiteRoot.ps1) and remembered while browsing these pages. Without it, they go to latest.
     keepReaderVersion: async function () {
         const url = new URL(window.location.href);
         const requestedVersion = url.searchParams.get('v');

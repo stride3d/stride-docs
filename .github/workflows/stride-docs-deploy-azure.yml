@@ -133,7 +133,7 @@ jobs:
               Test-Site.ps1|site-tests.tsv) echo none ;;
               .github/actions/*) echo shared ;;
               .github/*) echo none ;;
-              web.config|robots.txt|BuildSiteRoot.ps1|Update-FrontDoorRules.ps1) echo unversioned ;;
+              robots.txt|BuildSiteRoot.ps1|Update-FrontDoorRules.ps1) echo unversioned ;;
               en/*)
                 top=${1#en/}; top=${top%%/*}
                 if grep -qxF -- "$top" <<< "$site_files"; then echo shared
@@ -255,7 +255,7 @@ jobs:
         for section in $(jq -r '.unversioned[]' versions.json); do
           version_paths+=(":(exclude)en/$section"); unversioned_paths+=("en/$section")
         done
-        root_paths=(versions.json web.config robots.txt BuildSiteRoot.ps1)
+        root_paths=(versions.json robots.txt BuildSiteRoot.ps1)
         limit=100
 
         # folder (empty for the root), commit of its pages in this run, Stride branch or tag (empty: the one of its build.json), pathspecs
@@ -547,7 +547,7 @@ jobs:
         sync_folder() {
           local folder=$1 start=$SECONDS status=0
           azcopy sync "$folder" "$destination/$folder" --recursive --delete-destination=true --compare-hash=MD5 --put-md5 \
-            --exclude-pattern='web.config' --output-level=essential > "$RUNNER_TEMP/sync-$folder.log" 2>&1 || status=$?
+            --output-level=essential > "$RUNNER_TEMP/sync-$folder.log" 2>&1 || status=$?
           echo "$((SECONDS - start))" > "$RUNNER_TEMP/sync-$folder.time"
           return $status
         }

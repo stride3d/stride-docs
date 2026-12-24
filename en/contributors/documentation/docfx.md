@@ -65,7 +65,7 @@ The folder structure plays a vital role in the documentation generation process,
 - `appsettings.Development.json`: Development-specific configuration file for ASP.NET Core.
 - `build-all.bat`: Batch file used in GitHub Actions CI/CD to build all documentation using `BuildDocs.ps1`.
 - `BuildDocs.ps1`: PowerShell script responsible for building documentation. Refer to [pipeline](documentation-generation-pipeline.md) for details.
-- `BuildSiteRoot.ps1`: PowerShell script generating the files shared by all versions at the root of the site (`versions.json`, `web.config`, `robots.txt`), and the Front Door rules (`frontdoor-rules.json`).
+- `BuildSiteRoot.ps1`: PowerShell script generating the files shared by all versions at the root of the site (`versions.json`, `robots.txt`), and the Front Door rules (`frontdoor-rules.json`).
 - `Merge-SearchIndex.ps1`, `Update-FrontDoorRules.ps1`, `Test-Site.ps1` with `site-tests.tsv`, `azcopy-content-types.json`: the scripts and files of the deploy, see [GitHub Actions](github-actions.md#azure-workflow).
 - `versions.json`: Versions of the documentation (`docs`), the one served by `/latest/` (`latest`), and the sections of `en` that aren't versioned (`unversioned`).
 - `OldDocsFix.ps1`: Temporary PowerShell script for fixing old documentation.
@@ -76,7 +76,6 @@ The folder structure plays a vital role in the documentation generation process,
 - `Stride.Docs.slnx`: ASP.NET Core solution file.
 - `Stride.Docs.csproj.user`: User-specific ASP.NET Core project file.
 - `versions.json`: Versions of Stride documentation shown in the version selector (`docs`), and the one served by `/latest/` (`latest`). It's shared by all deployed versions, including old ones that can't be updated anymore, so its format can only gain fields.
-- `web.config`: Configuration file for IIS deployment.
 
 > [!NOTE]
 > This project includes the Visual Studio solution `Stride.Docs.slnx`, allowing you to edit the files using the Visual Studio IDE.

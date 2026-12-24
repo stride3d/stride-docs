@@ -1,18 +1,15 @@
 <#
 .SYNOPSIS
-    Generates the files shared by all documentation versions at the root of the website: versions.json, web.config and robots.txt.
+    Generates the files shared by all documentation versions at the root of the website: versions.json, robots.txt and the Front Door rules.
 .DESCRIPTION
     These files are owned by the master branch and deployed from it, with the unversioned sections (unversioned of
     .github/workflows/stride-docs-deploy-azure.yml), so that deploying the documentation of any version never overwrites them.
 
     - versions.json: the list of documentation versions shown in the version selector, and which one is the latest (checked, then copied as is).
       The selector of every version reads it, including old versions that can't be updated anymore: only add fields to its format.
-    - web.config: %latest_version% is replaced by the latest version (target of the /latest/ URLs and of the 404 page),
-      %unversioned_sections% by the unversioned sections (redirected from every version to /en/), and %client_cache_mode%
-      by how long browsers keep the files: an hour on production, no-cache on staging.
     - robots.txt: a Disallow is added for each version of versions.json, so that search engines only index /latest/; on staging, it disallows everything.
     - frontdoor-rules.json, with -UnversionedDirectory: the rules of the Front Door rule set that serves the site from Azure Storage
-      (headers and redirects, the same as web.config), applied by Update-FrontDoorRules.ps1.
+      (headers and redirects), applied by Update-FrontDoorRules.ps1.
 .PARAMETER OutputDirectory
     The directory where the files are generated, the default is _site (the root of the local website).
 .PARAMETER Slot
@@ -46,7 +43,7 @@ if ($urls -notcontains $versions.latest) {
     throw "versions.json: latest version '$($versions.latest)' must be one of the docs versions ($($urls -join ', '))."
 }
 
-# Their names go into the rules of web.config. Their folders aren't checked: some, like upgrade, are only copied into en/ by
+# Their names go into the Front Door rules. Their folders aren't checked: some, like upgrade, are only copied into en/ by
 # BuildDocs.ps1 from the stride repository (Copy-EngineDocs), which a deploy of the root files doesn't check out
 $unversioned = @($versions.unversioned)
 foreach ($section in $unversioned) {
@@ -61,13 +58,6 @@ $OutputDirectory = (Resolve-Path $OutputDirectory).Path
 Write-Host -ForegroundColor Yellow "Copying versions.json into $OutputDirectory (latest: $($versions.latest))"
 
 Copy-Item (Join-Path $PSScriptRoot "versions.json") $OutputDirectory
-
-Write-Host -ForegroundColor Yellow "Generating web.config into $OutputDirectory"
-
-$webConfig = Get-Content (Join-Path $PSScriptRoot "web.config") -Raw -Encoding UTF8
-$clientCacheMode = if ($Slot -eq 'staging') { 'DisableCache' } else { 'UseMaxAge' }
-$webConfig = $webConfig.Replace("%latest_version%", $versions.latest).Replace("%unversioned_sections%", $unversioned -join "|").Replace("%client_cache_mode%", $clientCacheMode)
-Write-Utf8File (Join-Path $OutputDirectory "web.config") $webConfig
 
 Write-Host -ForegroundColor Yellow "Generating robots.txt into $OutputDirectory"
 
@@ -88,7 +78,7 @@ Write-Utf8File (Join-Path $OutputDirectory "robots.txt") $robots
 if ($UnversionedDirectory) {
     Write-Host -ForegroundColor Yellow "Generating frontdoor-rules.json into $OutputDirectory"
 
-    # Conditions match the path without its leading slash, lowercased: IIS rules ignore case, and so do these. Actions can't use
+    # Conditions match the path without its leading slash, lowercased, so that they ignore case. Actions can't use
     # regex captures, only path segments: {url_path:seg0} is the first one, {url_path:seg1:99} the second one to the end. A path
     # with or without its language segment (/4.4/en/contributors/, /4.4/contributors/) therefore needs two rules. The segments are
     # joined without the trailing slash of a folder: FolderSlash adds it back with a second redirect

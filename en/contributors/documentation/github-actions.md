@@ -158,7 +158,7 @@ A push to `master` deploys to production the folders whose files it changes. For
 | Files changed | Deploys |
 | --- | --- |
 | The pages of `en/` (outside the unversioned sections and the files of the site) and `jp/` | The version of `master` |
-| The unversioned sections, `web.config`, `robots.txt`, `BuildSiteRoot.ps1`, `Update-FrontDoorRules.ps1` | `en/`, the root files and the rules |
+| The unversioned sections, `robots.txt`, `BuildSiteRoot.ps1`, `Update-FrontDoorRules.ps1` | `en/`, the root files and the rules |
 | `versions.json`: its versions or its unversioned sections, which every build reads | Everything |
 | `versions.json`: `latest` | `en/`, the root files and the rules, and the new latest version |
 | `versions.json`: the other fields | `en/`, the root files and the rules |
@@ -196,7 +196,7 @@ The summary of a run lists what it changes on the slot, on the run page, before 
 
 - The commit and run that deployed it, and the Stride commits since its Stride commit, which change the API and the architecture pages
 - A link to the comparison of the two commits on GitHub
-- The commits that change the folder's pages: `en/` without the unversioned sections for a version folder (on the branch of an older version), the unversioned sections for `en/`, and `versions.json`, `web.config`, `robots.txt` and `BuildSiteRoot.ps1` for the root files
+- The commits that change the folder's pages: `en/` without the unversioned sections for a version folder (on the branch of an older version), the unversioned sections for `en/`, and `versions.json`, `robots.txt` and `BuildSiteRoot.ps1` for the root files
 - Their files, each linked to its diff in the comparison
 - The other commits since, such as build scripts, workflows or other sections
 - A warning when the deployed commit has commits that the run's commit doesn't, whose changes the run removes

@@ -71,7 +71,7 @@ $versionsJson = Get-Content $PSScriptRoot\versions.json -Raw -Encoding UTF8 | Co
 $Settings = [PSCustomObject]@{
     Version = $Version
     SiteDirectory = "_site/$Version"
-    # Sections of en/ that aren't versioned: built from master into /en/, redirected there from every version (see web.config)
+    # Sections of en/ that aren't versioned: built from master into /en/, redirected there from every version (see BuildSiteRoot.ps1)
     UnversionedSections = @($versionsJson.unversioned)
     UnversionedDirectory = "_site/en"
     LocalTestHostUrl = "http://localhost:8080/$Version/en/index.html"
@@ -558,7 +558,7 @@ function Build-UnversionedDoc {
 
 function Get-VersionedLink {
     # A link of an unversioned page to a versioned page (i.e. ../manual/index.md from release-notes/4.2.md or upgrade/4.2.md):
-    # absolute, to the version of the release notes or upgrade guide page (web.config redirects a version that isn't deployed, such
+    # absolute, to the version of the release notes or upgrade guide page (the Front Door rules redirect a version that isn't deployed, such
     # as the one in development or 2.0, to latest), and to latest from other pages. With -AlsoUnversionedPages, a link to a
     # page of an unversioned section (i.e. ../upgrade/4.4.md) is made absolute too: /en/upgrade/4.4.html. $null for other links.
     param ([string]$Page, [string]$Href, [switch]$AlsoUnversionedPages)
@@ -606,7 +606,7 @@ function PostProcessing-LinksToVersionedDocs {
 
 function PostProcessing-LinksToUnversionedSections {
     # docfx keeps links to pages of the unversioned build as they're written (i.e. ../contributors/index.md): they stay relative
-    # to the version (i.e. /4.4/en/contributors/index.html), web.config redirects them to /en/ with the version the reader comes from
+    # to the version (i.e. /4.4/en/contributors/index.html), the Front Door rules redirect them to /en/ with the version the reader comes from
     param ([string]$Directory)
 
     Write-Host -ForegroundColor Yellow "Post-processing links of $Directory to the unversioned sections..."
@@ -651,7 +651,7 @@ function Copy-ReleaseNotesMarkdown {
 
 function Copy-ExtraItems {
 
-    # versions.json, web.config and robots.txt are shared by all versions
+    # versions.json and robots.txt are shared by all versions
     # (they're useful locally: the deploy generates them again from master, with the unversioned sections)
     & "$PSScriptRoot/BuildSiteRoot.ps1" -OutputDirectory $Settings.WebDirectory
 
@@ -668,7 +668,7 @@ function Copy-ExtraItems {
 }
 
 function Get-LocalWebsiteLinks {
-    # Locally there's no web.config: /latest/ is the version built, and the unversioned sections are linked into its folder
+    # Locally there are no Front Door rules: /latest/ is the version built, and the unversioned sections are linked into its folder
     # (Contributing, Release notes... of its navbar), so that both work with docfx serve
     @([PSCustomObject]@{ Path = "$($Settings.WebDirectory)/latest"; Target = $Settings.SiteDirectory }) +
     @($Settings.UnversionedSections | ForEach-Object {

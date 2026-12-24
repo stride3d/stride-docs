@@ -1,4 +1,4 @@
-# Unversioned sections (see versions.json) are built separately: they're linked by their index.html, which web.config redirects to /en/
+# Unversioned sections (see versions.json) are built separately: they're linked by their index.html, which the Front Door rules redirect to /en/
 - name: 📖 Stride Docs
   href: index.md
 - name: 📚 Manual

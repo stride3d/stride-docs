@@ -29,7 +29,7 @@ Various Stride systems rely on content fetched and processed from either the Str
    - It includes the unversioned sections (contributing, community resources, release notes): `BuildDocs.ps1` merges the search indexes of both builds.
 1. https://doc.stride3d.net/en/release-notes/4.4.md (any version, betas included)
    - The **Stride Launcher** utilizes this file when you click a release notes button. The release notes of every version are built from `master`.
-   - Launchers 5.x and older use https://doc.stride3d.net/4.4/ReleaseNotes/ReleaseNotes.md instead (and resolve its images from https://doc.stride3d.net/4.4/ReleaseNotes/), which `web.config` redirects there.
+   - Launchers 5.x and older use https://doc.stride3d.net/4.4/ReleaseNotes/ReleaseNotes.md instead (and resolve its images from https://doc.stride3d.net/4.4/ReleaseNotes/), which the [Front Door rules](deployment-azure.md#front-door-rules) redirect there.
 1. https://doc.stride3d.net/latest/en/diagnostics/index.html
    - Diagnostic warnings in the Stride IDE reference pages in the Stride Docs - Diagnostics section. This ensures that users can quickly find detailed explanations and potential solutions for any issues encountered.
 1. https://doc.stride3d.net/latest/en/studio_getting_started_links.txt
