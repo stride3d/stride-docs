@@ -342,6 +342,9 @@ items:
       - name: Graphics API
         href: graphics/graphics-api.md
 
+  - name: Heightfields (WIP)
+    href: heightfields/index.md
+
   - name: Input
     href: input/index.md
     items:

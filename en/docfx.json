@@ -27,6 +27,8 @@
             "sources/plugins/BepuPhysics/Stride.BepuPhysics/Stride.BepuPhysics.csproj",
             "sources/plugins/BepuPhysics/Stride.BepuPhysics.Assets/Stride.BepuPhysics.Assets.csproj",
             "sources/plugins/BepuPhysics/Stride.BepuPhysics.Debug/Stride.BepuPhysics.Debug.csproj",
+            "sources/plugins/BepuPhysics/Stride.Heightfield/Stride.Heightfield.csproj",
+            "sources/plugins/BepuPhysics/Stride.Heightfield.Assets/Stride.Heightfield.Assets.csproj",
             "sources/plugins/BulletPhysics/Stride.Navigation/Stride.Navigation.csproj",
             "sources/plugins/BulletPhysics/Stride.Physics/Stride.Physics.csproj",
             "sources/plugins/BulletPhysics/Stride.Physics.Assets/Stride.Physics.Assets.csproj",

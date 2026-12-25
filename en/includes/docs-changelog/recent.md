@@ -1,5 +1,6 @@
 * Manual
   * <span class="badge text-bg-success">New</span> [Morph targets](../../manual/animation/morph-targets.md) - Page for the newly introduced morph targets feature
+  * <span class="badge text-bg-success">New</span> [Heightfields (WIP)](../../manual/heightfields/index.md) - A work-in-progress section for the newly introduced heightfields
   * <span class="badge text-bg-info">Updated</span> [Install Stride](../../manual/install-and-update/install-stride.md) - added steps for installing through a command-line
   * <span class="badge text-bg-info">Updated</span> [Platforms](../../manual/platforms/index.md) - development on Linux and macOS is now fully supported
   * <span class="badge text-bg-info">Updated</span> [Project packages](../../manual/files-and-folders/project-packages/index.md) - Simplified some steps thanks to Stride CLI
