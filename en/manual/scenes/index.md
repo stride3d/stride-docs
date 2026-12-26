@@ -4,7 +4,7 @@
 <span class="badge text-bg-success">Level designer</span>
 <span class="badge text-bg-success">Programmer</span>
 
-In Stride, **scenes** make up the environment of your game. They are **loadable containers** that hold entities and can be used for creating **levels** or splitting the world into **dynamically loaded sections** for optimized performance.
+In Stride, **scenes** make up the environment of your game. They act as containers for entities and can be used for creating **levels**, or splitting the world into **dynamically loaded sections** for optimized performance.
 
 ## In this section
 
