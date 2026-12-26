@@ -191,7 +191,7 @@ const app = {
 
                 selectElement.value = urlVersion;
                 selectElement.dispatchEvent(new Event('change'));
-                this.redirectToCurrentDocVersion();
+                this.redirectToCurrentDocVersion(data.latest);
 
                 if (urlVersion != 'latest' && urlVersion != data.latest) {
                     let isBeta = data.betas.includes(urlVersion);
@@ -202,19 +202,21 @@ const app = {
                 console.log('Error loading or processing versions.json:', error);
             });
     },
-    changeUrlVersion: async function (targetVersion) {
+    changeUrlVersion: async function (targetVersion, latestCode) {
         const hostVersion = window.location.host;
         const pathVersion = window.location.pathname;
 
+        const versionCode = targetVersion === latestCode ? "latest" : targetVersion;
+
         // Generate page URL in other version
-        let newAddress = '//' + hostVersion + '/' + targetVersion + '/' + pathVersion.substring(pathVersion.indexOf('/', 1) + 1);
+        let newAddress = '//' + hostVersion + '/' + versionCode + '/' + pathVersion.substring(pathVersion.indexOf('/', 1) + 1);
 
         // Check if address exists
         await fetch(newAddress, { method: 'HEAD' })
             .then(response => {
                 if (!response.ok) {
                     // It didn't work, let's just go to the top page of the section (i.e. manual, api, release notes, etc.)
-                    newAddress = '//' + hostVersion + '/' + targetVersion + '/' + pathVersion.split('/')[2];
+                    newAddress = '//' + hostVersion + '/' + versionCode + '/' + pathVersion.split('/')[2];
                     if (pathVersion.split('/').length >= 4) {
                         newAddress += '/' + pathVersion.split('/')[3];
                     }
@@ -226,12 +228,12 @@ const app = {
 
         return newAddress;
     },
-    redirectToCurrentDocVersion: function () {
+    redirectToCurrentDocVersion: function (latestCode) {
 
         const selectElement = document.getElementById('stride-current-version');
 
         selectElement.addEventListener('change', async () => {
-            window.location.href = await this.changeUrlVersion(selectElement.value);
+            window.location.href = await this.changeUrlVersion(selectElement.value, latestCode);
         });
     },
     // Unversioned pages (/en/..., see versions.json) are shared by all versions: their links to the versioned documentation
@@ -490,10 +492,10 @@ const app = {
         const target = document.querySelector("main");
 
         const alertType = isBeta ? "alert-secondary" : "alert-danger";
-        const latestLink = await this.changeUrlVersion(latestVersion);
+        const latestLink = await this.changeUrlVersion(latestVersion, latestVersion);
         const description = isBeta ?
-            "You are viewing documentation for a beta version of Stride." :
-            "You are viewing documentation for an older version of Stride.";
+            "You are viewing documentation for a <b>beta version</b> of Stride." :
+            "You are viewing documentation for an <b>older version</b> of Stride.";
 
         const html = `
             <div class="col-lg-4 m-4 position-fixed bottom-0 end-0 g-0">
