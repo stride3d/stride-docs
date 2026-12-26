@@ -4,10 +4,12 @@ This guide will walk you through how to build Stride from its source code.
 
 ## Prerequsities
 
-1. **Latest [Git](https://git-scm.com/downloads)** — the Windows installer includes Git LFS by default; make sure it stays enabled. For convenience, you can also use a UI client like [GitExtensions](https://gitextensions.github.io/).
+<!-- Copy these steps from the main repo's README.md -->
+
+1. **Latest [Git](https://git-scm.com/downloads) with LFS** - the Windows installer includes LFS by default. For convenience, you can also use a UI client like [GitExtensions](https://gitextensions.github.io/).
 2. **[Visual Studio 2026](https://visualstudio.microsoft.com/downloads/)** (Community edition is free), with these two workloads:
-    * **.NET desktop development** (bundles the .NET 10 SDK)
-    * **Desktop development with C++**
+   - **.NET desktop development** (bundles the .NET 10 SDK)
+   - **Desktop development with C++**
 
 > [!NOTE]
 > For a more detailed list of dependencies, check out [the detailed build guide](architecture/build/index.md#detailed-prerequisites).
@@ -22,7 +24,7 @@ You can clone the source code using a GUI git client or from the command line:
 
 2. **Copy the Git URL** of the repository.
 
-    ![The git URL is located under the green "Code" dropdown on the right side at the top of the repository page.](media/stride-copy-url.webp)
+    ![The Git URL is located under the green "Code" dropdown on the right side at the top of the repository page.](media/stride-copy-url.webp)
 
     > [!WARNING]
     > **Do NOT use Code > Download ZIP** option, as this won't include the LFS files.
@@ -105,10 +107,12 @@ Here's a list of some of those parameters:
 
 | Parameter | Description |
 | :-- | :-- |
-| `StrideGraphicsApiDependentBuildAll` | When true, all graphics APIs get built instead of only the OS default. |
-| `StrideGraphicsApis` | Specifies which Graphics APIs should be built, each value is separated by `;`. |
+| `StridePlatforms` | Platforms the engine builds. |
 | `StridePublicVersion` | Sets the version of Stride that the build will use (e.g. `4.4.1`). |
+| `StrideRedirectPackages` | When true (default), Stride will skip NuGet packing and instead use redirect packages that point to the binaries on-disk, saving time. |
 | `StridePackContentTemplates` | When true, samples get packed with the build. |
+| `StrideGraphicsApis` | Specifies which Graphics APIs should be built, each value is separated by `;`. To build all APIs (excluding `Null`), set the value to `All`. |
+| `StrideTestDefaultGraphicsApi` | Changes the default Graphics API. |
 
 > [!TIP]
 > These properties can also be configured by modifying the `/build/Stride.Local.props` file.
