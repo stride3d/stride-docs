@@ -489,7 +489,7 @@ const app = {
         });
     },
     createSwitchToLatestNotification: async function (isBeta, latestVersion) {
-        const target = document.querySelector("main");
+        const target = document.querySelector("div.actionbar");
 
         const alertType = isBeta ? "alert-secondary" : "alert-danger";
         const latestLink = await this.changeUrlVersion(latestVersion, latestVersion);
@@ -498,8 +498,8 @@ const app = {
             "You are viewing documentation for an <b>older version</b> of Stride.";
 
         const html = `
-            <div class="col-lg-4 m-4 position-fixed bottom-0 end-0 g-0">
-                <div class="alert ${alertType} d-flex">
+            <div class="switch-to-latest-notice g-0">
+                <div class="alert ${alertType} alert-dismissible d-flex">
                     <div class="pe-2">
                         <i class="bi bi-exclamation-circle fs-5"></i>
                     </div>
@@ -512,7 +512,7 @@ const app = {
             </div>
             `
 
-        target.insertAdjacentHTML("afterend", html);
+        target.insertAdjacentHTML("beforebegin", html);
     },
     start: function () {
 
