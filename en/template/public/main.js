@@ -191,41 +191,49 @@ const app = {
 
                 selectElement.value = urlVersion;
                 selectElement.dispatchEvent(new Event('change'));
-                this.redirectToCurrentDocVersion();
+                this.redirectToCurrentDocVersion(data.latest);
+
+                if (urlVersion != 'latest' && urlVersion != data.latest) {
+                    let isBeta = data.betas.includes(urlVersion);
+                    this.createSwitchToLatestNotification(isBeta, data.latest);
+                }
+
             }).catch(error => {
                 console.log('Error loading or processing versions.json:', error);
             });
     },
-    redirectToCurrentDocVersion: function () {
+    changeUrlVersion: async function (targetVersion, latestCode) {
+        const hostVersion = window.location.host;
+        const pathVersion = window.location.pathname;
+
+        const versionCode = targetVersion === latestCode ? "latest" : targetVersion;
+
+        // Generate page URL in other version
+        let newAddress = '//' + hostVersion + '/' + versionCode + '/' + pathVersion.substring(pathVersion.indexOf('/', 1) + 1);
+
+        // Check if address exists
+        await fetch(newAddress, { method: 'HEAD' })
+            .then(response => {
+                if (!response.ok) {
+                    // It didn't work, let's just go to the top page of the section (i.e. manual, api, release notes, etc.)
+                    newAddress = '//' + hostVersion + '/' + versionCode + '/' + pathVersion.split('/')[2];
+                    if (pathVersion.split('/').length >= 4) {
+                        newAddress += '/' + pathVersion.split('/')[3];
+                    }
+                }
+            })
+            .catch(error => {
+                console.log('Error checking URL:', error);
+            });
+
+        return newAddress;
+    },
+    redirectToCurrentDocVersion: function (latestCode) {
 
         const selectElement = document.getElementById('stride-current-version');
 
-        selectElement.addEventListener('change', () => {
-            const hostVersion = window.location.host;
-            const pathVersion = window.location.pathname;
-            const targetVersion = selectElement.value;
-
-            // Generate page URL in other version
-            let newAddress = '//' + hostVersion + '/' + targetVersion + '/' + pathVersion.substring(pathVersion.indexOf('/', 1) + 1);
-
-            // Check if address exists
-            fetch(newAddress, { method: 'HEAD' })
-                .then(response => {
-                    if (!response.ok) {
-                        // It didn't work, let's just go to the top page of the section (i.e. manual, api, release notes, etc.)
-                        newAddress = '//' + hostVersion + '/' + targetVersion + '/' + pathVersion.split('/')[2];
-                        if (pathVersion.split('/').length >= 4) {
-                            newAddress += '/' + pathVersion.split('/')[3];
-                        }
-                    }
-                })
-                .catch(error => {
-                    console.log('Error checking URL:', error);
-                })
-                .finally(() => {
-                    // Go to page
-                    window.location.href = newAddress;
-                });
+        selectElement.addEventListener('change', async () => {
+            window.location.href = await this.changeUrlVersion(selectElement.value, latestCode);
         });
     },
     // Unversioned pages (/en/..., see versions.json) are shared by all versions: their links to the versioned documentation
@@ -479,6 +487,32 @@ const app = {
                 open(img);
             }
         });
+    },
+    createSwitchToLatestNotification: async function (isBeta, latestVersion) {
+        const target = document.querySelector("div.actionbar");
+
+        const alertType = isBeta ? "alert-secondary" : "alert-danger";
+        const latestLink = await this.changeUrlVersion(latestVersion, latestVersion);
+        const description = isBeta ?
+            "You are viewing documentation for a <b>beta version</b> of Stride." :
+            "You are viewing documentation for an <b>older version</b> of Stride.";
+
+        const html = `
+            <div class="switch-to-latest-notice g-0">
+                <div class="alert ${alertType} alert-dismissible d-flex">
+                    <div class="pe-2">
+                        <i class="bi bi-exclamation-circle fs-5"></i>
+                    </div>
+                    <div>
+                        <span>${description}</span>
+                        <a href="${latestLink}">Switch to latest</a>
+                    </div>
+                    <button type="button" class="btn-close ps-2" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            </div>
+            `
+
+        target.insertAdjacentHTML("beforebegin", html);
     },
     start: function () {
 

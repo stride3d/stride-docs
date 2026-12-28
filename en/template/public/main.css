@@ -102,6 +102,11 @@ blockquote {
     }
 }
 
+/* Make sure switch to latest notice is visible */
+.content > .switch-to-latest-notice {
+    display: block;
+}
+
 /* The ID of an upgrade step (see conceptual.extension.js): first in its heading, so that "In this article" shows it, and drawn under the title */
 h3:has(> .step-id) {
     position: relative;
