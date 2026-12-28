@@ -4,8 +4,8 @@
 <span class="badge text-bg-success">Designer</span>
 <span class="badge text-bg-secondary">WIP</span>
 
-> [!NOTE]
-> This page is a temporary placeholder and will be expanded into more detailed sub-pages in the near future.
+> [!TEMP]
+> This page is a temporary placeholder and will be expanded into more detailed sub-pages in the near future. For updates, see [#615](https://github.com/stride3d/stride-docs/issues/615).
 
 **Heightfields** are a way of creating 3D geometry from an image that defines the height of each segment.
 

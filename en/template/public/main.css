@@ -79,6 +79,26 @@ blockquote {
     --bs-alert-link-color: var(--bs-success-text-emphasis);
 }
 
+.alert.TEMPORARY {
+    display: flex;
+    flex-direction: row;
+
+    * {
+        margin-bottom: 0px;
+    }
+
+    h5 {
+        display: flex;
+        align-items: center;
+    }
+
+    h5::before {
+        content: '\F421';
+        font-family: bootstrap-icons;
+    }
+}
+
+
 /* Adjust content font-size and margins */
 .content > article {
     > *:not(.row) {
