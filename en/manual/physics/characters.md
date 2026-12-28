@@ -4,7 +4,7 @@
 <span class="badge text-bg-success">Designer</span>
 <span class="badge text-bg-secondary">Bepu</span>
 
-**Characters** are used for player and NPC movement. Entities with [character components](xref:Stride.BepuPhysics.CharacterComponent) can be moved with [Move](xref:Stride.BepuPhysics.CharacterComponent.Move\(Stride.Core.Mathematics.Vector3\)), [TryJump](xref:Stride.BepuPhysics.CharacterComponent.TryJump), and teleported by setting its [Position](xref:Stride.BepuPhysics.BodyComponent.Position) property.
+**Characters** are used for player and NPC movement. Entities with [character components](xref:Stride.BepuPhysics.CharacterComponent) can be moved with [Move](xref:Stride.BepuPhysics.CharacterComponent.Move\(System.Numerics.Vector3\)), [TryJump](xref:Stride.BepuPhysics.CharacterComponent.TryJump), and teleported by setting its [Position](xref:Stride.BepuPhysics.BodyComponent.Position) property.
 
 ## Add a Character Component to an Entity
 
@@ -54,7 +54,7 @@ Which is why `MoveVector` is projected from the Character's `Orientation`, trans
 You can take a look at how the arrow Gizmo looks in the editor to get a more intuitive idea of how this is laid out.
 
 If you want to re-orient this direction, you can transform the vector before you pass it to `MoveVector`, change the character's `Orientation`, 
-preferably through [SetTargetPose(Quaternion targetOrientation)](xref:Stride.BepuPhysics.BodyComponent.SetTargetPose(Stride.Core.Mathematics.Quaternion)),
+preferably through [SetTargetPose(Quaternion targetOrientation)](xref:Stride.BepuPhysics.BodyComponent.SetTargetPose(System.Numerics.Quaternion)),
 or [customize the Character Component](#custom-character-controllers)
 
 ### Ice skating: taking too long to start moving and come to a stop

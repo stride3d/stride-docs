@@ -47,7 +47,7 @@
 - [Delta Time](../../tutorials/csharpbeginner/delta-time.md): The time elapsed between frames, used for frame-independent movement.
 - [Frame rate](https://en.wikipedia.org/wiki/Frame_rate): The number of frames rendered per second (FPS).
 - [GameTime](https://doc.stride3d.net/latest/en/api/Stride.Games.GameTime.html): Time information passed to the game loop.
-- [Vector3](https://doc.stride3d.net/latest/en/api/Stride.Core.Mathematics.Vector3.html): A 3D vector representing a point or direction.
+- [Vector3](xref:System.Numerics.Vector3): A 3D vector representing a point or direction.
  
 ## Editor terms
 
