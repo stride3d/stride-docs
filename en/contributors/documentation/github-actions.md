@@ -114,7 +114,7 @@ Every workflow that can be dispatched manually offers the same three inputs:
 | --- | --- | --- |
 | **Skip PDF building** | `true` | Passes `-SkipPdfBuilding`, omitting the PDF generation pass |
 | **Skip API building** | `true` | Passes `-SkipApiBuilding`, omitting the Stride API reference |
-| **Stride branch to checkout** | empty | Which branch or tag of `stride3d/stride` the API reference is generated from. When empty, the branch matching the one the workflow runs from: `master-4.3` for `master-4.3` (or e.g. `master-4.3-fix`), `master` otherwise |
+| **Stride branch to checkout** | empty | Which branch or tag of `stride3d/stride` the API reference and the `docs/` pages (upgrade guide, diagnostics, architecture) come from. When empty, the branch matching the one the workflow runs from: `master-4.3` for `master-4.3` (or e.g. `master-4.3-fix`), `master` otherwise |
 
 Both skip options default to `true` because they are the slowest parts of the build. Leave them on for a quick content preview; turn them off when you specifically need to check the API reference or the PDF output.
 
@@ -145,7 +145,8 @@ For how the storage accounts, Front Door and the identities are set up, see [Dep
 | --- | --- | --- |
 | **Versions** | empty | The versions to deploy, separated by spaces (i.e. `4.5 4.4`), or `all`. Empty: the highest of `versions.json`, which the branch documents |
 | **Unversioned** | `true` | Also deploys the unversioned sections (release notes, contributing, community resources, upgrade guide), the root files and the Front Door rules. To production, only from `master` |
-| **Skip PDF building**, **Skip API building**, **Stride branch** | | Apply to the version of the branch (see [Manual run inputs](#manual-run-inputs)). **Stride branch** defaults to the Stride branch of the version, see [API metadata archive](#api-metadata-archive) |
+| **Skip PDF building**, **Skip API building** | | See [Manual run inputs](#manual-run-inputs) |
+| **Stride branch** | empty | The Stride branch or tag of the version of the branch and of the unversioned sections. Empty: the Stride branch of the version for the version, Stride's `master` for the unversioned sections, see [API metadata archive](#api-metadata-archive) |
 
 The root files deploy with the unversioned sections because they depend on each other: the rules redirect the unversioned sections of `versions.json`, and the search of `en/` holds the pages of the latest version of `versions.json`.
 
@@ -169,7 +170,7 @@ A folder that production doesn't have, such as a version just added to `versions
 
 The branch of an older version has a small workflow of its own, `stride-docs-deploy-version.yml`: a push that changes its `en/` or `jp/` starts the deploy workflow on `master`, with that version and without the unversioned sections, like a manual run. The version is therefore built with the template and scripts of `master`.
 
-The API reference and the `docs/` pages of Stride (upgrade guide, diagnostics, architecture) also change with the Stride branch of the version, which doesn't push to this repository: a manual run brings them up to date.
+The API reference and the diagnostics of a version also change with its Stride branch, and the upgrade guide and the architecture pages with Stride's `master`. Stride doesn't push to this repository: a manual run brings them up to date.
 
 ### What a run does
 
@@ -194,7 +195,7 @@ The workflow deploys to a slot one run at a time, and the others wait in line. O
 
 The summary of a run lists what it changes on the slot, on the run page, before the deploy job starts (and before **Review deployments**, for an approval). For each folder the run deploys, it reads the `build.json` that the storage account serves for it, and gives:
 
-- The commit and run that deployed it, and the Stride commits since its Stride commit, which change the API and the architecture pages
+- The commit and run that deployed it, and the Stride commits since its Stride commit, which change the API and the diagnostics of a version, or the upgrade guide and the architecture pages of `en/`
 - A link to the comparison of the two commits on GitHub
 - The commits that change the folder's pages: `en/` without the unversioned sections for a version folder (on the branch of an older version), the unversioned sections for `en/`, and `versions.json`, `robots.txt` and `BuildSiteRoot.ps1` for the root files
 - Their files, each linked to its diff in the comparison
@@ -228,10 +229,12 @@ It uploads `versions.json`, `robots.txt`, `404.html`, `favicon.ico`, and `build.
 
 The API reference is the only part of a version that isn't in git: `docfx metadata` generates its metadata into `en/api` by compiling the Stride sources of the version, which takes minutes.
 
-Each version documents one branch or tag of Stride, which also gives the `docs/` folder (upgrade guide, diagnostics, architecture pages) and the code samples of the tutorials:
+Each version documents one branch or tag of Stride, which also gives its diagnostics (in `docs/`) and the code samples of its tutorials:
 
 - The version of the branch documents its Stride branch: `master-4.5` once Stride has it, `master` before. The documentation can therefore start its next version later than Stride: until then, its version follows the Stride branch of that version.
 - An older version documents its latest stable release, the highest tag `releases/4.2.*` that isn't a prerelease (no `-`, as in `-beta`): what its users have. A fix on its Stride branch reaches the documentation with the next release. A version without a stable release documents its branch.
+
+The unversioned sections have no API. Their upgrade guide and architecture pages come from the `docs/` folder of Stride's `master`, which has the upgrade guide of every version, including the one in development.
 
 `setup-stride` first works out what the metadata would be generated from: the Stride commit, the docfx version, and a hash of the configuration (the `metadata` section of `en/docfx.json` and `filterConfig.yml` of the version's pages). The build then takes the first archive with the same three, and only checks out `docs/` and `samples/Tutorials` of Stride, which is much faster:
 
