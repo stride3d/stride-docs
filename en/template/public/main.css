@@ -79,7 +79,7 @@ blockquote {
     --bs-alert-link-color: var(--bs-success-text-emphasis);
 }
 
-.alert.TEMPORARY {
+.alert.TEMP {
     display: flex;
     flex-direction: row;
 

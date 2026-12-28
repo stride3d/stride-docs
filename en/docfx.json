@@ -162,7 +162,7 @@
         "levels": "1,2,3"
       },
       "alerts": {
-        "TEMP": "TEMPORARY alert alert-warning"
+        "TEMP": "TEMP alert alert-warning"
       }
     },
     "fileMetadataFiles": [],
