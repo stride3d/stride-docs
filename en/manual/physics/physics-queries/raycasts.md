@@ -18,7 +18,7 @@ public void Shoot()
     var simulation = Entity.GetSimulation();
     
     // The origin point from which the ray will start
-    var origin = Entity.Transform.WorldMatrix.TranslationVector;
+    var origin = Entity.Transform.WorldMatrix.Translation;
     
     // The direction of the ray
     // In this case, it will go in the forward direction of the entity
@@ -149,7 +149,7 @@ The method will only log information of the first 16 hits.
 public void Shoot()
 {
     var simulation = Entity.GetSimulation();
-    var origin = Entity.Transform.WorldMatrix.TranslationVector;
+    var origin = Entity.Transform.WorldMatrix.Translation;
     var direction = Entity.Transform.WorldMatrix.Forward;
     
     Span<HitInfoStack> buffer = stackalloc HitInfoStack[16];

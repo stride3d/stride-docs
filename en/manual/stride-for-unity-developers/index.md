@@ -139,7 +139,7 @@ In comparison to Unity, many of the Transform component's properties related to 
 
 | Unity®                                                            | Stride                                                                                                 |
 |-------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
-| `transform.position`                                              | `Transform.WorldMatrix.TranslationVector`                                                              |
+| `transform.position`                                              | `Transform.WorldMatrix.Translation`                                                              |
 | `transform.rotation`                                              | N/A                                                                                                    |
 | `transform.scale`                                                 | N/A                                                                                                    |
 | `transform.eulerAngles`                                           | `Transform.WorldMatrix.DecomposeXYZ(out Vector3 rotation)`                                             |

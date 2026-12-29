@@ -150,7 +150,7 @@ In Godot, world-space transform values are typically accessed via `global_*` pro
 
 | Godot (4.x, Node3D) | Stride |
 |---------------------|--------|
-| `global_position` / `global_transform.origin` | `Transform.WorldMatrix.TranslationVector` |
+| `global_position` / `global_transform.origin` | `Transform.WorldMatrix.Translation` |
 | `global_rotation` (Euler, radians) | Decompose from `Transform.WorldMatrix` |
 | `global_scale` | Decompose from `Transform.WorldMatrix` |
 | `global_transform` | `Transform.WorldMatrix` |

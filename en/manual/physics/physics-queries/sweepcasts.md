@@ -142,7 +142,7 @@ public void Shoot()
     
     // The start pose of the shape (start position and start rotation)
     // We can ignore the rotation, because spheres are unaffected by it
-    var pose = new RigidPose(Entity.Transform.WorldMatrix.TranslationVector, Quaternion.Identity);
+    var pose = new RigidPose(Entity.Transform.WorldMatrix.Translation, Quaternion.Identity);
     
     // The velocity of the shape
     // In this case, it will go in the forward direction of the entity

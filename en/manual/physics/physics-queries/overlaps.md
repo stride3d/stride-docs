@@ -101,7 +101,7 @@ public bool CheckGrounded(BodyComponent body)
     
     // Sphere's radius needs to match the capsule's radius
     var shape = new Sphere(0.5f);
-    var pose = new RigidPose(Entity.Transform.WorldMatrix.TranslationVector - 0.51f, Vector3.Zero);
+    var pose = new RigidPose(Entity.Transform.WorldMatrix.Translation - 0.51f, Vector3.Zero);
     
     // Checking every layer except the one the player is on
     var mask = ~body.CollisionLayer.ToMask();
