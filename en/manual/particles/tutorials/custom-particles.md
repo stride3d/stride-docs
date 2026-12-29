@@ -189,7 +189,7 @@ Because there's no such field yet, start by creating a new particle field. Let's
     }
 ```
 
-The field has type @'Stride.Core.Mathematics.Vector2', since we only need two values for the width and the height. No fields are added automatically to the particles, so even if you have many declarations, the particle size won't change. Fields are only added when we plug a module which requires them, such as the custom updater below.
+The field has type [`Vector2`](xref:System.Numerics.Vector2), since we only need two values for the width and the height. No fields are added automatically to the particles, so even if you have many declarations, the particle size won't change. Fields are only added when we plug a module which requires them, such as the custom updater below.
 
 For API reference, see @'Stride.Particles.Modules.ParticleUpdater'.
 

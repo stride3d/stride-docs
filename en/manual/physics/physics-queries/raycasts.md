@@ -18,7 +18,7 @@ public void Shoot()
     var simulation = Entity.GetSimulation();
     
     // The origin point from which the ray will start
-    var origin = Entity.Transform.WorldMatrix.TranslationVector;
+    var origin = Entity.Transform.WorldMatrix.Translation;
     
     // The direction of the ray
     // In this case, it will go in the forward direction of the entity
@@ -97,7 +97,7 @@ var entity = hit.Collidable.Entity;
 
 ### Getting the distance from a hit
 
-Distance from a hit can be calculated by using [Vector3.Distance](xref:Stride.Core.Mathematics.Vector3.Distance*) with the ray origin and [`Point`](xref:Stride.BepuPhysics.HitInfo.Point).
+Distance from a hit can be calculated by using [Vector3.Distance](xref:System.Numerics.Vector3.Distance*) with the ray origin and [`Point`](xref:Stride.BepuPhysics.HitInfo.Point).
 
 ```csharp
 var actualDistance = Vector3.Distance(origin, hit.Point);
@@ -149,7 +149,7 @@ The method will only log information of the first 16 hits.
 public void Shoot()
 {
     var simulation = Entity.GetSimulation();
-    var origin = Entity.Transform.WorldMatrix.TranslationVector;
+    var origin = Entity.Transform.WorldMatrix.Translation;
     var direction = Entity.Transform.WorldMatrix.Forward;
     
     Span<HitInfoStack> buffer = stackalloc HitInfoStack[16];

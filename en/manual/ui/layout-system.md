@@ -12,17 +12,17 @@ Processing this data recursively, the layout system computes a position and size
 
 ## Measure and arrange
 
-Stride performs the layout process recursively in two passes: [Measure](xref:Stride.UI.UIElement.Measure(Stride.Core.Mathematics.Vector3)) and [Arrange](xref:Stride.UI.UIElement.Arrange(Stride.Core.Mathematics.Vector3,System.Boolean)).
+Stride performs the layout process recursively in two passes: [Measure](xref:Stride.UI.UIElement.Measure(System.Numerics.Vector3)) and [Arrange](xref:Stride.UI.UIElement.Arrange(System.Numerics.Vector3,System.Boolean)).
 
 ### Measure
 
-In the [Measure](xref:Stride.UI.UIElement.Measure(Stride.Core.Mathematics.Vector3)) pass, each element recursively computes its [DesiredSize](xref:Stride.UI.UIElement#Stride_UI_UIElement_DesiredSize) according to the properties you set, such as @'Stride.UI.UIElement.Width', @'Stride.UI.UIElement.Height', and @'Stride.UI.UIElement.Margin'.
+In the [Measure](xref:Stride.UI.UIElement.Measure(System.Numerics.Vector3)) pass, each element recursively computes its [DesiredSize](xref:Stride.UI.UIElement#Stride_UI_UIElement_DesiredSize) according to the properties you set, such as @'Stride.UI.UIElement.Width', @'Stride.UI.UIElement.Height', and @'Stride.UI.UIElement.Margin'.
 
-Some @'Stride.UI.Panels.Panel' elements call [Measure](xref:Stride.UI.UIElement.Measure(Stride.Core.Mathematics.Vector3)) recursively to determine the  [DesiredSize](xref:Stride.UI.UIElement#Stride_UI_UIElement_DesiredSize) of their children, and act accordingly.
+Some @'Stride.UI.Panels.Panel' elements call [Measure](xref:Stride.UI.UIElement.Measure(System.Numerics.Vector3)) recursively to determine the  [DesiredSize](xref:Stride.UI.UIElement#Stride_UI_UIElement_DesiredSize) of their children, and act accordingly.
 
 ### Arrange
 
-The [Arrange](xref:Stride.UI.UIElement.Arrange(Stride.Core.Mathematics.Vector3,System.Boolean)) pass arranges the elements, taking into account:
+The [Arrange](xref:Stride.UI.UIElement.Arrange(System.Numerics.Vector3,System.Boolean)) pass arranges the elements, taking into account:
 
 * @'Stride.UI.UIElement.Margin'
 * @'Stride.UI.UIElement.Width'
@@ -30,7 +30,7 @@ The [Arrange](xref:Stride.UI.UIElement.Arrange(Stride.Core.Mathematics.Vector3,S
 * @'Stride.UI.UIElement.HorizontalAlignment'
 * @'Stride.UI.UIElement.VerticalAlignment' 
 * @'Stride.UI.Panels.Panel'
-* specific [Arrange](xref:Stride.UI.UIElement.Arrange(Stride.Core.Mathematics.Vector3,System.Boolean)) rules
+* specific [Arrange](xref:Stride.UI.UIElement.Arrange(System.Numerics.Vector3,System.Boolean)) rules
 
 ## See also
 

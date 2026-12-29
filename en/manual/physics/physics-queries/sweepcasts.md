@@ -112,7 +112,7 @@ var entity = hit.Collidable.Entity;
 
 ### Getting the distance from a hit
 
-Distance from a hit can be calculated by using [Vector3.Distance](xref:Stride.Core.Mathematics.Vector3.Distance*) with the ray origin and [`Point`](xref:Stride.BepuPhysics.HitInfo.Point).
+Distance from a hit can be calculated by using [Vector3.Distance](xref:System.Numerics.Vector3.Distance*) with the ray origin and [`Point`](xref:Stride.BepuPhysics.HitInfo.Point).
 
 ```csharp
 var actualDistance = Vector3.Distance(origin, hit.Point);
@@ -142,7 +142,7 @@ public void Shoot()
     
     // The start pose of the shape (start position and start rotation)
     // We can ignore the rotation, because spheres are unaffected by it
-    var pose = new RigidPose(Entity.Transform.WorldMatrix.TranslationVector, Quaternion.Identity);
+    var pose = new RigidPose(Entity.Transform.WorldMatrix.Translation, Quaternion.Identity);
     
     // The velocity of the shape
     // In this case, it will go in the forward direction of the entity
